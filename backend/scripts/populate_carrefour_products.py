@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from populate_common import main  # noqa: E402
+from populate_common import FRESH_AND_STAPLES, main  # noqa: E402
 from app.scrapers.carrefour import CarrefourScraper  # noqa: E402
 
 CATEGORIES = {
@@ -30,6 +30,10 @@ CATEGORIES = {
     "Congelados":           ["hamburguesas", "nuggets", "papas congeladas"],
     "Electro":              ["pava electrica", "licuadora", "tostadora"],
 }
+
+
+# Productos frescos y de despensa que usa el cruce INDEC vs. supermercados
+CATEGORIES.update(FRESH_AND_STAPLES)
 
 
 if __name__ == "__main__":

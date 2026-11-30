@@ -112,11 +112,23 @@ def test_main_closes_the_session_even_when_the_run_fails():
     session_factory.return_value.close.assert_called_once()
 
 
-def test_common_categories_keep_the_current_search_terms():
-    # La lista que usaban los seis scrapers VTEX/Átomo idénticos: 7 categorías, 24 términos
-    assert len(pc.COMMON_CATEGORIES) == 7
-    assert sum(len(t) for t in pc.COMMON_CATEGORIES.values()) == 24
+def test_common_categories_keep_the_original_terms_and_add_the_fresh_ones():
+    # Los 24 términos originales siguen; se suma la categoría de frescos y despensa
+    original = {t for k, v in pc.COMMON_CATEGORIES.items() if k != "Frescos y despensa" for t in v}
+    assert len(original) == 24
+    assert {"leche", "arroz", "galletitas", "detergente"} <= original
     assert pc.MAX_PER_TERM == 25
+
+
+# Términos que traen los productos que usa el cruce INDEC vs. supermercados. Si se quitan,
+# el cruce pierde esos artículos sin ningún error: por eso este test los fija.
+FRESH_TERMS = {"banana", "manzana roja", "naranja", "limon", "papa", "cebolla", "tomate x kg",
+               "batata", "huevos", "yerba", "pan lactal"}
+
+
+def test_fresh_and_staples_terms_cover_the_cross_price_articles():
+    assert set(pc.FRESH_AND_STAPLES["Frescos y despensa"]) == FRESH_TERMS
+    assert FRESH_TERMS <= {t for v in pc.COMMON_CATEGORIES.values() for t in v}
 
 
 SCRIPTS = ["atomo", "carrefour", "chango_mas", "coto", "dia", "disco", "jumbo", "la_anonima", "vea"]
@@ -138,3 +150,12 @@ def test_stores_with_the_shared_list_use_the_common_one(name):
     import importlib
 
     assert importlib.import_module(f"populate_{name}_products").CATEGORIES is pc.COMMON_CATEGORIES
+
+
+@pytest.mark.parametrize("name", ["carrefour", "coto"])
+def test_carrefour_and_coto_also_search_the_fresh_terms(name):
+    import importlib
+
+    terms = {t for v in importlib.import_module(f"populate_{name}_products").CATEGORIES.values() for t in v}
+
+    assert FRESH_TERMS <= terms

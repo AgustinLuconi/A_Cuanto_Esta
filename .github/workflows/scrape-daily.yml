@@ -16,7 +16,9 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Tardaba 26-34 min con 225 búsquedas; las 88 nuevas (frescos y despensa) lo llevan a
+    # ~45 min. 90 deja margen para que un día lento de los sitios no corte la corrida.
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
