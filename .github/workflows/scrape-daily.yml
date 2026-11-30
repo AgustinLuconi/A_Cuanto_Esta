@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  # mismo grupo que compact-history: no se compacta el historial mientras se scrapea
+  group: price-history-writes
   cancel-in-progress: false
 
 jobs:
