@@ -68,7 +68,7 @@ APIs externas (ArgentinaDatos, Datos.gob.ar)
 ### Base de datos
 Ver `docs/DATABASE.md` cuando exista. Las tablas principales son:
 - `products` — Catálogo normalizado (un producto puede tener entradas en varios supermercados)
-- `price_history` — Historial de precios con timestamp, supermercado y producto
+- `price_history` — Historial de precios con timestamp, supermercado y producto. Retención: diario 100 días, semanal hasta 1 año, mensual después (`services/price_history_retention.py`; si se cambia `DAILY_RETENTION_DAYS` cambia el máximo de `days` de `/analysis`)
 - `economic_indicators` — Snapshot de indicadores macroeconómicos (inflación, tipos de cambio)
 
 ### Automatización (Fase 5)

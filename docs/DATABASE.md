@@ -47,6 +47,8 @@ Historial de precios. Cada registro es un precio observado en un momento dado pa
 | store_id | VARCHAR(100) | Si | ID de sucursal |
 | created_at | TIMESTAMP | No | Fecha de creacion del registro |
 
+**Retencion:** una fila por dia durante 100 dias; entre 100 dias y 1 año, la ultima fila de cada semana; mas viejo, la ultima de cada mes (`app/services/price_history_retention.py`, `scripts/compact_price_history.py`). Corre en dry-run cada lunes (workflow `compact-history`); borrar requiere lanzarlo a mano con `apply` y guarda un respaldo CSV.
+
 **Indices compuestos:**
 - `idx_product_supermarket_date` → (product_id, supermarket, scraped_at)
 - `idx_supermarket_date` → (supermarket, scraped_at)

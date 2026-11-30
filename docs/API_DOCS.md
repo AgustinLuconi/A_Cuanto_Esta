@@ -143,6 +143,8 @@ Respuesta: lista de `{code, label, reference_unit, indec_period, indec_price, ou
 
 ## Analysis
 
+Las ventanas `days` de estos endpoints llegan hasta 100 dias: es lo que el historial conserva con una fila por dia (ver retencion en `docs/DATABASE.md`).
+
 ### GET /analysis/price-vs-inflation
 
 Compara la variacion de precio de un producto contra la inflacion acumulada en el mismo periodo.
@@ -151,7 +153,7 @@ Compara la variacion de precio de un producto contra la inflacion acumulada en e
 |---|---|---|---|
 | product_id | UUID | **requerido** | ID del producto |
 | supermarket | string | **requerido** | Supermercado |
-| days | int | 30 | Periodo en dias (1-365) |
+| days | int | 30 | Periodo en dias (1-100) |
 
 Respuesta incluye: `price_change_percent`, `inflation_period_percent`, `comparison` (above/below/equal), `analysis_text`.
 

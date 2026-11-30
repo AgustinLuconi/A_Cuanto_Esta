@@ -1,0 +1,46 @@
+# .github/workflows/compact-history.yml
+# Retención de price_history: 100 días diarios, hasta 1 año semanal, después mensual.
+# Los lunes corre en DRY-RUN (solo informa cuántas filas sobran). Para borrar de verdad hay que
+# lanzarlo a mano con "apply" = true: guarda un respaldo CSV como artefacto (30 días) antes de borrar.
+name: Retención de historial de precios
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Borrar de verdad (con respaldo). Sin marcar, solo informa'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # comparte grupo con el scraping para no compactar mientras se escribe
+  group: price-history-writes
+  cancel-in-progress: false
+
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+
+      - name: Compactar price_history
+        working-directory: backend
+        run: python scripts/compact_price_history.py ${{ inputs.apply && '--apply --backup-dir ../backups' || '' }}
+
+      - name: Guardar respaldo
+        if: ${{ inputs.apply }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: price-history-backup
+          path: backups/
+          retention-days: 30
