@@ -11,17 +11,22 @@ al evaluarlo con datos reales, al menos 4 productos equivalentes en 3 o más
 supermercados. Si el INDEC mide una variedad que no se puede recuperar del nombre
 de los productos, la comparación engañaría y se deja afuera.
 
-Artículos del INDEC SIN regla, y por qué (revisado el 2026-11-15):
-- Sin productos en el catálogo (los scrapers no los capturan): frutas, verduras,
-  huevos, pan, yerba, café, sal, legumbres en lata y casi todas las carnes (1 a 5
-  productos por corte, de 1 o 2 supermercados, con cortes distintos bajo el mismo
-  nombre). Ampliar el cruce a estos artículos requiere ampliar los scrapers.
-- Con marcas muy diferenciadas, donde el INDEC no informa cuál mide: cerveza,
-  champú, desodorante, jabón de tocador, pañales y detergente (el catálogo trae
-  concentrados y geles, no el detergente básico); agua (mezcla envases de 591 ml a
-  6 L y aguas premium).
+Artículos del INDEC SIN regla, y por qué (revisado el 2026-11-30):
+- Carnes (asado, cuadril, nalga, paleta, pollo, fiambres): 1 a 5 productos por corte,
+  casi todos de Coto y Carrefour, con cortes distintos bajo el mismo nombre.
+- Lechuga (se vende por unidad, el INDEC mide kilo) y zapallo anco (casi todo el
+  zapallo online es "inglés", otra variedad; solo Carrefour dice "anco").
+- Café molido (el catálogo es de marcas premium: +87% frente al INDEC) y sal fina (el
+  mismo producto de 500 g aparece a $1.800 y a $4.390: precios inconsistentes).
+- Con marcas muy diferenciadas, donde el INDEC no informa cuál mide: cerveza, champú,
+  desodorante, jabón de tocador, pañales y detergente (el catálogo trae concentrados y
+  geles, no el detergente básico); agua (mezcla envases de 591 ml a 6 L y aguas premium).
 - Con ofertas de menos de 3 supermercados (el cruce lo exige en `price_reference.py`):
   hamburguesas, leche en polvo, queso pategrás y sardo, dulce de leche.
+- Resto: frutas y verduras no listadas, legumbres en lata, pan francés, fiambres.
+
+Las frutas, verduras, huevos, yerba y pan dependen de que los scrapers los busquen: sus
+términos están en `scripts/populate_common.py`. Si se quitan de ahí, el cruce los pierde.
 
 Para sumar un artículo: agregar una `ReferenceRule` con el código del INDEC
 (columna `series_code` de `indec_observations`, indicador "Precio promedio").
@@ -52,6 +57,16 @@ def _rule(code: str, label: str, include: str, exclude: str | None = None) -> Re
     )
 
 
+# Frutas y verduras frescas: el nombre debe traer una marca de kilo ("x kg", "por kg",
+# "granel"); sin ella el precio es por unidad o por bolsa y no es comparable con el precio
+# por kilo del INDEC.
+_KG = r"(?=.*\b(?:kg|kilo|kilos|granel)\b)"
+# Variedades premium que el INDEC no mide y nombres que ya traen el precio POR KILO aunque
+# mencionen otro peso ("bolsa fraccionada por 2 kg, precio por kg"): dividirlo por los 2 kg
+# del nombre lo subestimaría a la mitad.
+_PRODUCE_OUT = r"huella|organic|premium|gourmet|precio (?:por|x) ?k"
+
+
 RULES: tuple[ReferenceRule, ...] = (
     _rule("01.1.8.1.01", "Azúcar", r"^azucar\b",
           r"organic|eritritol|sucralosa|dietetic|light|rubi|mascab|mascav|impalpable|glas|stevia|edulcor|vainilla|sobre|saquit|cubo|terron|\bsin\b|negra|morena|\bcon\b"),
@@ -78,4 +93,34 @@ RULES: tuple[ReferenceRule, ...] = (
           r"integral|sin tacc|light|rellen|chocolate|obleas|surtid|crackers"),
     _rule("01.1.4.2.03", "Queso cremoso", r"^queso cremoso\b",
           r"light|untable|rallado|barra|fundido|mozzarella|port salut|\bcon\b"),
+
+    # --- Frutas y verduras frescas -------------------------------------------------
+    _rule("01.1.6.1.02", "Banana", r"^bananas?\b" + _KG,
+          r"chips|deshidrat|seca|snack|cereal|pure|licuad|saboriz|galleta|barra|budin|torta|helado|mermelada|" + _PRODUCE_OUT),
+    _rule("01.1.6.1.11", "Manzana roja", r"^manzanas? (roja|deliciosa|red)\b" + _KG,
+          r"verde|jugo|pure|compota|deshidrat|chips|aroma|sidra|vinagre|mermelada|gelatina|yogur|snack|barra|" + _PRODUCE_OUT),
+    _rule("01.1.6.1.13", "Naranja", r"^naranjas?\b" + _KG,
+          r"pure|mermelada|esencia|aroma|saboriz|gaseosa|dulce|cascara|confitad|deshidrat|licor|gelatina|gomitas|" + _PRODUCE_OUT),
+    _rule("01.1.6.1.09", "Limón", r"^limon(es)?\b" + _KG,
+          r"jugo|saboriz|pure|esencia|aroma|gaseosa|exprimid|concentrad|detergente|limpiador|infusion|polvo|helado|gelatina|galleta|chocolate|crema|" + _PRODUCE_OUT),
+    _rule("01.1.7.1.08", "Batata", r"^batatas?\b" + _KG,
+          r"pure|congelad|chips|snack|dulce|cubos|bastones|frita|preparad|harina|enlatad|cocid|rellen|" + _PRODUCE_OUT),
+    _rule("01.1.7.1.10", "Cebolla", r"^cebollas?\b" + _KG,
+          r"morada|verdeo|frita|polvo|deshidrat|encurtid|perlita|snack|aros|conserva|salsa|congelad|pure|chips|crocante|" + _PRODUCE_OUT),
+    # Papa a granel (cepillada, lavada, negra): las variedades mini/colorada, las bolsas
+    # en malla y las papas procesadas no son lo que mide el INDEC.
+    _rule("01.1.7.1.19", "Papa", r"^papas?\b" + _KG,
+          r"fritas|frita|pay|pure|congelad|mc ?cain|bastones|noisette|rejilla|snack|chips|rusticas|smile|instantane|gnocchi|noqui|harina|fecula|almidon|cubos|deshidrat|enlatad|salsa|salteadas|horneable|air fryer|crispers|crocante|cocida|vapor|tubo|lata|mini|colorada|baston|swift|malla|andina|baby|" + _PRODUCE_OUT),
+    _rule("01.1.7.1.26", "Tomate redondo", r"^tomates?\b" + _KG,
+          r"cherry|perita|seco|deshid|pelado|triturad|pure|salsa|conserva|lata|cubeteado|extracto|sopa|ketchup|jugo|raf|racimo|cocktail|rocky|glaceado|malla|comercial|plaza vea|baby|" + _PRODUCE_OUT),
+
+    # --- Envasados -------------------------------------------------------------------
+    # Se compara por unidad (docena = 12): los cartones de 6 y de 12 normalizan igual.
+    _rule("01.1.4.4.01", "Huevos", r"^huevos?\b",
+          r"pascua|chocolate|kinder|sorpresa|pintar|codorniz|cocido|pasteuriz|liquid|polvo|clara|yema|sustituto|vegano|dulce|relleno|galleta|fideos|pasta|libre|pastoril|organic|omega|enriquec"),
+    # "con palo" y "sin palo" son yerba común; se excluyen las mezclas con hierbas.
+    _rule("01.2.1.1.12", "Yerba mate", r"^yerba( mate)?\b",
+          r"cocid|compuesta|saquit|bolsit|\bte\b|agua|energi|soluble|hierba|digestiva|menta|boldo|jengibre|limon|naranja|tonica|saboriz|bombilla|kit|set\b|cedron|burrito|poleo|mix|cafe"),
+    _rule("01.1.1.1.03", "Pan lactal", r"^pan (lactal|de mesa|blanco)\b",
+          r"integral|sin tacc|salvado|multicereal|hamburguesa|pancho|hot dog|rallado|dulce|brioche|semilla|centeno|light|molde|cerea|artesanal|sandwich|miga"),
 )

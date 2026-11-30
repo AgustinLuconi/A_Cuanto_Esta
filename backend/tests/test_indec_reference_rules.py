@@ -82,6 +82,67 @@ CASES = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Segunda parte: frutas, verduras, huevos, yerba y pan (nombres de las tiendas online)
+# Las frescas exigen una marca de kilo ("x kg", "por kg", "granel") y se descartan las
+# variedades premium o envasadas que el INDEC no mide.
+# ---------------------------------------------------------------------------
+CASES.update({
+    "Banana": (
+        ["Banana Ecuador X Kg", "Banana x Kg.", "Banana selección x kg."],
+        ["Chips de banana 100 g.", "Banana X Un", "Banana deshidratada Huella Natural x kg"],
+    ),
+    "Manzana roja": (
+        ["Manzana Roja Por Kg", "Manzana roja x kg."],
+        ["Manzana verde x kg", "Jugo de manzana Cepita 1 L", "Manzana roja Huella Natural x kg."],
+    ),
+    "Naranja": (
+        ["Naranja Para Jugo Por Kg", "Naranja Ombligo Elegida Por Kg", "Naranja de jugo x kg."],
+        ["Naranja orgánica x kg", "Mermelada de naranja 454 g", "Naranja confitada 200 g"],
+    ),
+    "Limón": (
+        ["Limón X Kg", "Limón comercial x kg."],
+        ["Limón exprimido 500 ml", "Limón en polvo 100 g", "Limón orgánico x kg"],
+    ),
+    "Batata": (
+        ["Batata x Kg.", "Batata Por Kg"],
+        ["Batata congelada 500 g", "Batata en cubos congelada x kg", "Batata dulce snack 100 g"],
+    ),
+    "Cebolla": (
+        ["Cebolla x kg.", "Cebolla Superior Por Kg", "Cebolla Blanca Por Kg"],
+        ["Cebolla de verdeo x atado", "Cebolla morada x kg", "Cebolla frita crocante 150 g"],
+    ),
+    "Papa": (
+        ["Papa Cepillada Granel Por Kg", "Papa cepillada x kg.", "Papa Negra x Kg.", "Papa Lavada Por Kg"],
+        ["Papa Mini X 1 Kg", "Papa Colorada x 1 Kg", "Papas Swift Baston Libres De Gluten X 2 Kg",
+         # el precio ya es por kilo: dividirlo por los 2 kg del nombre lo subestimaría a la mitad
+         "Papa Cepillada (bolsa Fraccionada Por 2 Kg) Precio Por Kg", "Papas fritas Lays 77 g.",
+         "Papa Malla Fraccionada 1 Kg", "Papa tradicional Mc cain 700 g."],
+    ),
+    "Tomate redondo": (
+        ["Tomate Redondo Grande Por Kg", "Tomate x kg.", "Tomate Redondo x Kg."],
+        ["Tomate Raf Por Kg", "Tomate redondo orgánico x kg.", "Tomate En Racimo Por Kg", "Tomate cherry x kg",
+         "Tomate perita Arcor 400 g.", "Tomate Rocky Plaza Vea S/e 1 Kg"],
+    ),
+    "Huevos": (
+        ["Huevos Blancos 12 Un", "Huevos de Gallina Color 12 Un", "Huevo Blanco Grande 12 Ud."],
+        ["Huevos de pascuas sorpresa constucción", "Huevos Color Check Gallinas Libres 6 U",
+         "Huevos de chocolate Kinder 20 g", "Huevos de codorniz 24 un"],
+    ),
+    "Yerba mate": (
+        ["Yerba mate Natura 500 g.", "Yerba Mate 500gr Baldo", "Yerba Mate Playadito Con Palo 500 g",
+         "Yerba mate Taragüí sin palo 1 kg"],
+        ["Agua Con Gas Yerba Frutos Rojos Yaci 355 Ml.", "Yerba mate compuesta con hierbas 500 g",
+         "Yerba mate con menta y boldo 500 g"],
+    ),
+    "Pan lactal": (
+        ["Pan Blanco Lactal 315 grs", "Pan Blanco Bimbo 400 grs", "Pan blanco en rodajas finas Lactal bolsa 550 grs"],
+        ["Pan Lactal Integral Bimbo 500 g", "Molde pan lactal con tapa dc", "Pan Lactal Sin Tacc 300 g",
+         "Pan rallado 500 g"],
+    ),
+})
+
+
 def test_every_rule_has_cases_so_none_is_untested():
     assert {r.label for r in RULES} == set(CASES)
 
@@ -99,3 +160,4 @@ def test_rule_matches_equivalent_products(label, name):
 @pytest.mark.parametrize("label, name", [(l, n) for l, (_, bad) in CASES.items() for n in bad])
 def test_rule_rejects_non_equivalent_products(label, name):
     assert not _rule(label).matches(_norm(name)), f"{label} NO debería incluir: {name}"
+
