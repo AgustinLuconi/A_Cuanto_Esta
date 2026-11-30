@@ -88,7 +88,7 @@ RULES: tuple[ReferenceRule, ...] = (
     _rule("01.2.2.1.04", "Gaseosa cola (Coca-Cola y Pepsi)", r"^(gaseosa )?(coca[ -]?cola|pepsi)\b",
           r"zero|liviano|light|sin azucar|diet|vainilla|cherry|cereza|limon|lima|\blata\b|mini|\bx ?(6|12)\b|pack|\bsin\b|mix|sabor"),
     _rule("01.1.1.2.04", "Galletitas de agua", r"^galletit\w* (de )?agua\b|^galletit\w* crackers?\b",
-          r"integral|sin tacc|light|salvado|sabor|queso|semilla|dulce"),
+          r"integral|sin tacc|light|salvado|sabor|queso|semilla|dulce|kesitas|cerealitas"),
     _rule("01.1.1.2.05", "Galletitas dulces", r"^galletit\w* (dulces?|vainilla|maizena)\b",
           r"integral|sin tacc|light|rellen|chocolate|obleas|surtid|crackers"),
     _rule("01.1.4.2.03", "Queso cremoso", r"^queso cremoso\b",

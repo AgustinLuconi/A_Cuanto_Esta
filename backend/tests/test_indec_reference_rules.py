@@ -161,3 +161,12 @@ def test_rule_matches_equivalent_products(label, name):
 def test_rule_rejects_non_equivalent_products(label, name):
     assert not _rule(label).matches(_norm(name)), f"{label} NO debería incluir: {name}"
 
+
+
+def test_galletitas_de_agua_exclude_cheese_snacks_and_cereal_crackers():
+    # "Kesitas" (galletitas de queso, 125 g, ~$20.000/kg) está publicada en 4 tiendas y arrastraba
+    # la mediana de +8% a +51%. "Cerealitas" son galletitas de cereal.
+    rule = _rule("Galletitas de agua")
+    assert not rule.matches(_norm("Galletitas crackers Kesitas 125 g."))
+    assert not rule.matches(_norm("Galletitas Crackers CEREALITAS Clásicas 212g"))
+    assert rule.matches(_norm("Galletitas Crackers CRIOLLITAS 300g"))
