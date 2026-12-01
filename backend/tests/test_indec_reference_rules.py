@@ -88,6 +88,16 @@ CASES = {
 # variedades premium o envasadas que el INDEC no mide.
 # ---------------------------------------------------------------------------
 CASES.update({
+    "Nalga": (
+        ["Nalga x kg", "Nalga Estancias Coto X KG", "Nalga de Novillo en trozo x kg", "Nalga feteada x kg"],
+        ["Milanesa de nalga congelada x kg", "Nalga de cerdo x kg", "Nalga Angus premium x kg",
+         "Nalga rebozada x 500 g", "Nalga ternera x kg"],
+    ),
+    "Lechuga": (
+        ["Lechuga Capuchina X Kg", "Lechuga Capuchina Por Kg", "Lechuga Francesa X Kg"],
+        ["Lechuga hidropónica x unidad", "Mix de lechugas baby x kg", "Ensalada de lechuga lavada x kg",
+         "Lechuga Capuchina Por Unidad"],
+    ),
     "Banana": (
         ["Banana Ecuador X Kg", "Banana x Kg.", "Banana selección x kg."],
         ["Chips de banana 100 g.", "Banana X Un", "Banana deshidratada Huella Natural x kg"],

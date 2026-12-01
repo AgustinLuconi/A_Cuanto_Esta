@@ -123,7 +123,7 @@ def test_common_categories_keep_the_original_terms_and_add_the_fresh_ones():
 # Términos que traen los productos que usa el cruce INDEC vs. supermercados. Si se quitan,
 # el cruce pierde esos artículos sin ningún error: por eso este test los fija.
 FRESH_TERMS = {"banana", "manzana roja", "naranja", "limon", "papa", "cebolla", "tomate x kg",
-               "batata", "huevos", "yerba", "pan lactal"}
+               "batata", "huevos", "yerba", "pan lactal", "nalga", "lechuga"}
 
 
 def test_fresh_and_staples_terms_cover_the_cross_price_articles():

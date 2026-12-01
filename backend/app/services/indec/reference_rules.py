@@ -11,11 +11,13 @@ al evaluarlo con datos reales, al menos 4 productos equivalentes en 3 o más
 supermercados. Si el INDEC mide una variedad que no se puede recuperar del nombre
 de los productos, la comparación engañaría y se deja afuera.
 
-Artículos del INDEC SIN regla, y por qué (revisado el 2026-11-30):
-- Carnes (asado, cuadril, nalga, paleta, pollo, fiambres): 1 a 5 productos por corte,
-  casi todos de Coto y Carrefour, con cortes distintos bajo el mismo nombre.
-- Lechuga (se vende por unidad, el INDEC mide kilo) y zapallo anco (casi todo el
-  zapallo online es "inglés", otra variedad; solo Carrefour dice "anco").
+Artículos del INDEC SIN regla, y por qué (revisado el 2026-12-01):
+- Carnes (revisado el 2026-12-01 con datos reales; solo la nalga cumple el criterio):
+  asado (4 supermercados pero con precios de $13.000 a $32.000/kg: mezcla cortes), cuadril
+  (solo 3 ofertas), carne picada (2 supermercados), paleta (se confunde con fiambre), pollo
+  entero (Coto lo vende por unidad de 4 kg y el kilo sale 3 veces más caro) y fiambres y
+  merluza (el catálogo trae envases chicos y empanados: +33% a +40%).
+- Zapallo anco (casi todo el zapallo online es "inglés", otra variedad: daba -33%).
 - Café molido (el catálogo es de marcas premium: +87% frente al INDEC) y sal fina (el
   mismo producto de 500 g aparece a $1.800 y a $4.390: precios inconsistentes).
 - Con marcas muy diferenciadas, donde el INDEC no informa cuál mide: cerveza, champú,
@@ -121,6 +123,10 @@ RULES: tuple[ReferenceRule, ...] = (
     # "con palo" y "sin palo" son yerba común; se excluyen las mezclas con hierbas.
     _rule("01.2.1.1.12", "Yerba mate", r"^yerba( mate)?\b",
           r"cocid|compuesta|saquit|bolsit|\bte\b|agua|energi|soluble|hierba|digestiva|menta|boldo|jengibre|limon|naranja|tonica|saboriz|bombilla|kit|set\b|cedron|burrito|poleo|mix|cafe"),
+    _rule("01.1.2.1.17", "Nalga", r"^nalga\b" + _KG,
+          r"pollo|cerdo|milanesa|congelad|premium|angus|marmol|novillito|ternera|rebozad|simil|empanad|marinad|medallon|" + _PRODUCE_OUT),
+    _rule("01.1.7.1.17", "Lechuga", r"^lechuga\b" + _KG,
+          r"hidropon|baby|mix|ensalada|salsa|snack|lavada|congelad|bandeja|" + _PRODUCE_OUT),
     _rule("01.1.1.1.03", "Pan lactal", r"^pan (lactal|de mesa|blanco)\b",
           r"integral|sin tacc|salvado|multicereal|hamburguesa|pancho|hot dog|rallado|dulce|brioche|semilla|centeno|light|molde|cerea|artesanal|sandwich|miga"),
 )

@@ -35,7 +35,7 @@ from app.models.price_history import PriceHistory  # noqa: E402
 # términos, no el catálogo completo.
 MAX_PER_TERM = 25
 
-# Frutas, verduras, huevos, yerba y pan: alimentan el cruce INDEC vs. supermercados
+# Frutas, verduras, huevos, yerba, pan y nalga: alimentan el cruce INDEC vs. supermercados
 # (`app/services/indec/reference_rules.py`). Son términos SIMPLES a propósito: con el tope
 # de MAX_PER_TERM, los primeros resultados ya incluyen el producto fresco ("banana" trae
 # "Banana x kg"). "yerba" y no "yerba mate" porque en Vea la segunda no devuelve nada, y
@@ -44,7 +44,7 @@ MAX_PER_TERM = 25
 FRESH_AND_STAPLES = {
     "Frescos y despensa": [
         "banana", "manzana roja", "naranja", "limon", "papa", "cebolla",
-        "tomate x kg", "batata", "huevos", "yerba", "pan lactal",
+        "tomate x kg", "batata", "huevos", "yerba", "pan lactal", "nalga", "lechuga",
     ],
 }
 
