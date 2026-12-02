@@ -23,9 +23,15 @@ Artículos del INDEC SIN regla, y por qué (revisado el 2026-12-01):
 - Con marcas muy diferenciadas, donde el INDEC no informa cuál mide: cerveza, champú,
   desodorante, jabón de tocador, pañales y detergente (el catálogo trae concentrados y
   geles, no el detergente básico); agua (mezcla envases de 591 ml a 6 L y aguas premium).
-- Con ofertas de menos de 3 supermercados (el cruce lo exige en `price_reference.py`):
-  hamburguesas, leche en polvo, queso pategrás y sardo, dulce de leche.
-- Resto: frutas y verduras no listadas, legumbres en lata, pan francés, fiambres.
+- Reevaluados el 2026-12-01 con las ofertas frescas de la base, ninguno llega al mínimo:
+  hamburguesas (solo 3 supermercados, y envases de 2 y de 4 unidades con distinto peso),
+  pategrás y sardo (cortes fraccionados de 170 a 300 g con precios por kilo de $22.000 a
+  $76.000: dispersión que anula la mediana), yogur (el INDEC mide 195 cc y el catálogo viene en
+  gramos; no se convierten masa y volumen), salchichas y café molido (sin productos que
+  coincidan), sal fina (1 supermercado), jabón en polvo (2) y leche en polvo (el catálogo trae
+  leche líquida; la de polvo casi no aparece).
+- Resto: frutas y verduras no listadas, legumbres y tomate en conserva (el catálogo trae
+  perita fresca y cubos de 400 g), pan francés, fiambres.
 
 Las frutas, verduras, huevos, yerba y pan dependen de que los scrapers los busquen: sus
 términos están en `scripts/populate_common.py`. Si se quitan de ahí, el cruce los pierde.

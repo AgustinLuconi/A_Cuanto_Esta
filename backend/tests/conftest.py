@@ -8,7 +8,8 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -18,6 +19,19 @@ from app.models.economic_indicator import DataSource, EconomicIndicator, Indicat
 from app.models.price_history import PriceHistory, Supermarket
 from app.models.product import Product, ProductCategory, ProductUnit
 from app.utils.time import utcnow_aware
+
+
+@event.listens_for(Engine, "do_connect")
+def _block_real_databases(dialect, conn_rec, cargs, cparams):
+    """
+    Guardia: los tests son herméticos. Cualquier conexión que no sea SQLite (por ejemplo la
+    DATABASE_URL de producción que hay en backend/.env) falla en vez de leer o escribir datos reales.
+    """
+    if dialect.name != "sqlite":
+        raise RuntimeError(
+            "Los tests deben ser herméticos: no pueden conectarse a una base real "
+            f"({dialect.name}). Usá SQLite en memoria (fixture api_client o create_engine('sqlite://'))."
+        )
 
 
 def seed_catalog(db) -> dict[str, Product]:
