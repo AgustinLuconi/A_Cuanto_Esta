@@ -22,7 +22,7 @@ alembic revision --autogenerate -m "descripción"  # Nueva migración
 uvicorn app.main:app --reload
 
 # Tests
-pytest                         # Todos los tests (herméticos: SQLite en memoria, no tocan ninguna base real; fixture `api_client` en tests/conftest.py)
+pytest                         # Todos los tests (herméticos: SQLite en memoria; fixture `api_client` en tests/conftest.py; un guardia ahí hace fallar cualquier conexión a una base no-SQLite)
 pytest tests/test_foo.py       # Un solo archivo
 pytest -k "test_nombre"        # Un solo test por nombre
 ```
