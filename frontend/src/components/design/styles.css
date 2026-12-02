@@ -35,8 +35,8 @@
   --shadow-2: 0 4px 14px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-pop: 0 18px 40px -12px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.06);
 
-  --font-sans: "Manrope", "Helvetica Neue", Helvetica, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Manrope", "Helvetica Neue", Helvetica, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", "Helvetica Neue", Helvetica, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-manrope), "Manrope", "Helvetica Neue", Helvetica, ui-sans-serif, system-ui, sans-serif;
 
   /* Per-supermarket swatch colors (original, not copied from real brands) */
   --sm-1: oklch(0.55 0.16 28);   /* coral red */
