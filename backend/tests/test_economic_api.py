@@ -6,10 +6,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+
+# Estos tests consultan la base real de DATABASE_URL (solo lectura): no corren en CI.
+pytestmark = pytest.mark.integration
 
 
 def test_get_economic_context():
