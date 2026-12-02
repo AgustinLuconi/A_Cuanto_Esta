@@ -22,8 +22,7 @@ alembic revision --autogenerate -m "descripción"  # Nueva migración
 uvicorn app.main:app --reload
 
 # Tests
-pytest                         # Todos los tests (18 son `integration`: leen la base real de DATABASE_URL)
-pytest -m "not integration"    # Los herméticos: lo que corre el CI
+pytest                         # Todos los tests (herméticos: SQLite en memoria, no tocan ninguna base real; fixture `api_client` en tests/conftest.py)
 pytest tests/test_foo.py       # Un solo archivo
 pytest -k "test_nombre"        # Un solo test por nombre
 ```
@@ -74,7 +73,7 @@ Ver `docs/DATABASE.md` cuando exista. Las tablas principales son:
 - `economic_indicators` — Snapshot de indicadores macroeconómicos (inflación, tipos de cambio)
 
 ### Automatización
-- `ci` — en cada push a `main` y cada pull request: tests del backend (`-m "not integration"`) y lint, typecheck, tests y build del frontend.
+- `ci` — en cada push a `main` y cada pull request: tests del backend y lint, typecheck, tests y build del frontend.
 No se usa Celery/Redis: todo corre como workflows de GitHub Actions (`.github/workflows/`) que escriben directo en Neon.
 - `scrape-daily` (06:00 UTC) — 8 supermercados; falla si alguno no guarda ningún precio. Comparte grupo de concurrencia con `compact-history`.
 - `indec-sync` (09:00 UTC; un paso aparte falla cuando faltan menos de 30 días para que venza el token), `risk-country-daily`, `inflation-daily`, `dollar-6h`, `check-price-alerts` — indicadores y alertas.
