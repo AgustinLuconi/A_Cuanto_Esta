@@ -71,8 +71,11 @@ Ver `docs/DATABASE.md` cuando exista. Las tablas principales son:
 - `price_history` — Historial de precios con timestamp, supermercado y producto. Retención: diario 100 días, semanal hasta 1 año, mensual después (`services/price_history_retention.py`; si se cambia `DAILY_RETENTION_DAYS` cambia el máximo de `days` de `/analysis`)
 - `economic_indicators` — Snapshot de indicadores macroeconómicos (inflación, tipos de cambio)
 
-### Automatización (Fase 5)
-Celery + Redis para scraping programado. Los workers de Celery ejecutan scrapers periódicamente y guardan en PostgreSQL.
+### Automatización
+No se usa Celery/Redis: todo corre como workflows de GitHub Actions (`.github/workflows/`) que escriben directo en Neon.
+- `scrape-daily` (06:00 UTC) — 8 supermercados; falla si alguno no guarda ningún precio. Comparte grupo de concurrencia con `compact-history`.
+- `indec-sync` (09:00 UTC), `risk-country-daily`, `inflation-daily`, `dollar-6h`, `check-price-alerts` — indicadores y alertas.
+- `compact-history` (lunes, dry-run; borrar = lanzarlo a mano con `apply`) y `vacuum-history` (manual) — retención de `price_history`.
 
 ## Variables de entorno
 
@@ -87,12 +90,8 @@ Copiar `backend/.env.example` → `backend/.env`. Incluirá al menos:
 
 ## Estado actual
 
-🚧 Proyecto en scaffolding inicial. Solo existe estructura de directorios. No hay código implementado aún.
+En producción: backend FastAPI en Render, frontend Next.js en Vercel, base PostgreSQL en Neon (`DATABASE_URL` con pooler para la app, `DATABASE_URL_UNPOOLED` para Alembic y operaciones con sesión). En producción `/docs`, `/redoc` y `/openapi.json` están ocultos (`ENVIRONMENT=production`).
 
-**Roadmap activo:**
-1. Fase 1 (en progreso): Cliente ArgentinaDatos API + primer scraper funcional
-2. Fase 2: Scrapers de los 3 supermercados + normalización
-3. Fase 3: API REST completa con endpoints de búsqueda y comparación
-4. Fase 4: Frontend React
-5. Fase 5: Automatización con Celery
-6. Fase 6: Docker + Deploy
+Hecho: scrapers de 9 supermercados (La Anónima fuera del scraping diario), API REST, frontend, indicadores económicos, datos oficiales del INDEC y cruce de precios con el INDEC, retención de `price_history`.
+
+Pendiente: reincorporar La Anónima (hace falta otra red que GitHub Actions), tests de frontend, ampliar el cruce INDEC (las carnes casi no se pueden: ver `reference_rules.py`) y renovar el token del INDEC antes del 2027-05-13.
