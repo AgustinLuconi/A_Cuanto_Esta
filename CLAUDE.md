@@ -30,7 +30,7 @@ pytest -k "test_nombre"        # Un solo test por nombre
 ### Frontend (React)
 ```bash
 cd frontend
-# Gestor de paquetes: pnpm (versión fijada en package.json → "packageManager"; con Corepack: corepack enable)
+# Gestor de paquetes: pnpm (versión fijada en package.json → "packageManager"); se usa el pnpm global, sin Corepack
 pnpm install
 pnpm dev         # Servidor desarrollo
 pnpm build       # Build producción
@@ -96,6 +96,6 @@ Copiar `backend/.env.example` → `backend/.env`. Incluirá al menos:
 
 En producción: backend FastAPI en Render, frontend Next.js en Vercel, base PostgreSQL en Neon (`DATABASE_URL` con pooler para la app, `DATABASE_URL_UNPOOLED` para Alembic y operaciones con sesión). En producción `/docs`, `/redoc` y `/openapi.json` están ocultos (`ENVIRONMENT=production`).
 
-Hecho: scrapers de 9 supermercados (La Anónima fuera del scraping diario), API REST, frontend, indicadores económicos, datos oficiales del INDEC y cruce de precios con el INDEC, retención de `price_history`.
+Hecho: scrapers de 9 supermercados (La Anónima fuera del scraping diario), API REST, frontend, indicadores económicos, datos oficiales del INDEC y cruce de precios con el INDEC (26 artículos), retención de `price_history`, tests herméticos del backend, tests del frontend (Vitest) y CI.
 
-Pendiente: reincorporar La Anónima (hace falta otra red que GitHub Actions), tests de frontend, ampliar el cruce INDEC (las carnes casi no se pueden: ver `reference_rules.py`) y renovar el token del INDEC antes del 2027-05-13 (desde 30 días antes, `indec-sync` falla y GitHub avisa por mail).
+Pendiente: reincorporar La Anónima (hace falta otra red que GitHub Actions), ampliar el cruce INDEC solo si se scrapea más a fondo (los candidatos ya se reevaluaron: ver `reference_rules.py`) y renovar el token del INDEC antes del 2027-05-13 (desde 30 días antes, `indec-sync` falla y GitHub avisa por mail).
