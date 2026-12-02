@@ -1,7 +1,10 @@
 # .github/workflows/compact-history.yml
 # Retención de price_history: 100 días diarios, hasta 1 año semanal, después mensual.
-# Los lunes corre en DRY-RUN (solo informa cuántas filas sobran). Para borrar de verdad hay que
-# lanzarlo a mano con "apply" = true: guarda un respaldo CSV como artefacto (30 días) antes de borrar.
+# Corre todos los lunes. El primer lunes de cada mes (día 1 a 7) BORRA de verdad; el resto de los
+# lunes es DRY-RUN (solo informa cuántas filas sobran). También se puede lanzar a mano con
+# "apply" = true. Al borrar guarda un respaldo CSV como artefacto (30 días) antes de eliminar.
+# No hace VACUUM FULL (bloquea la tabla): para devolver el espacio a Neon, lanzar a mano
+# el workflow vacuum-history de madrugada, cuando haga falta.
 name: Retención de historial de precios
 
 on:
@@ -33,12 +36,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-backend
 
+      - name: Decidir modo (dry-run o aplicar)
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "$(date -u +%d | sed 's/^0//')" -le 7 ]; then APPLY=true; else APPLY=false; fi
+          else
+            APPLY="${{ inputs.apply }}"
+          fi
+          echo "apply=$APPLY" >> "$GITHUB_OUTPUT"
+          echo "Modo: apply=$APPLY"
+
       - name: Compactar price_history
         working-directory: backend
-        run: python scripts/compact_price_history.py ${{ inputs.apply && '--apply --backup-dir ../backups' || '' }}
+        run: python scripts/compact_price_history.py ${{ steps.mode.outputs.apply == 'true' && '--apply --backup-dir ../backups' || '' }}
 
       - name: Guardar respaldo
-        if: ${{ inputs.apply }}
+        if: ${{ steps.mode.outputs.apply == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: price-history-backup

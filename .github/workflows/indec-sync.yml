@@ -32,3 +32,10 @@ jobs:
       - name: Sincronizar datos del INDEC
         working-directory: backend
         run: python scripts/fetch_indec_data.py ${{ inputs.full && '--full' || '' }}
+
+      # Aparte y con always(): un token por vencer (< 30 días) marca el job como fallido y
+      # GitHub manda el mail, pero no impide que la sincronización de arriba haya corrido.
+      - name: Verificar vencimiento del token
+        if: always()
+        working-directory: backend
+        run: python scripts/check_indec_token.py

@@ -74,8 +74,8 @@ Ver `docs/DATABASE.md` cuando exista. Las tablas principales son:
 ### Automatización
 No se usa Celery/Redis: todo corre como workflows de GitHub Actions (`.github/workflows/`) que escriben directo en Neon.
 - `scrape-daily` (06:00 UTC) — 8 supermercados; falla si alguno no guarda ningún precio. Comparte grupo de concurrencia con `compact-history`.
-- `indec-sync` (09:00 UTC), `risk-country-daily`, `inflation-daily`, `dollar-6h`, `check-price-alerts` — indicadores y alertas.
-- `compact-history` (lunes, dry-run; borrar = lanzarlo a mano con `apply`) y `vacuum-history` (manual) — retención de `price_history`.
+- `indec-sync` (09:00 UTC; un paso aparte falla cuando faltan menos de 30 días para que venza el token), `risk-country-daily`, `inflation-daily`, `dollar-6h`, `check-price-alerts` — indicadores y alertas.
+- `compact-history` (lunes: dry-run; el primer lunes de cada mes borra con respaldo) y `vacuum-history` (manual, bloquea la tabla) — retención de `price_history`.
 
 ## Variables de entorno
 
@@ -94,4 +94,4 @@ En producción: backend FastAPI en Render, frontend Next.js en Vercel, base Post
 
 Hecho: scrapers de 9 supermercados (La Anónima fuera del scraping diario), API REST, frontend, indicadores económicos, datos oficiales del INDEC y cruce de precios con el INDEC, retención de `price_history`.
 
-Pendiente: reincorporar La Anónima (hace falta otra red que GitHub Actions), tests de frontend, ampliar el cruce INDEC (las carnes casi no se pueden: ver `reference_rules.py`) y renovar el token del INDEC antes del 2027-05-13.
+Pendiente: reincorporar La Anónima (hace falta otra red que GitHub Actions), tests de frontend, ampliar el cruce INDEC (las carnes casi no se pueden: ver `reference_rules.py`) y renovar el token del INDEC antes del 2027-05-13 (desde 30 días antes, `indec-sync` falla y GitHub avisa por mail).
