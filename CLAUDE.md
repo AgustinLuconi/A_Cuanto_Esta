@@ -35,6 +35,7 @@ pnpm install
 pnpm dev         # Servidor desarrollo
 pnpm build       # Build producción
 pnpm lint        # Lint
+pnpm test        # Tests (Vitest; en una ruta sin "?" — ver nota abajo)
 pnpm typecheck   # tsc --noEmit
 ```
 
@@ -86,6 +87,8 @@ Copiar `backend/.env.example` → `backend/.env`. Incluirá al menos:
 
 ## Notas del entorno
 
+- La carpeta local tiene un `?` en el nombre y rompe webpack, Turbopack (fuentes) y Vite: `pnpm build` y `pnpm test` hay que correrlos en una copia sin `?` (`cp -a frontend /tmp/fe && cd /tmp/fe`). Lint y `tsc` funcionan en la ruta real. En CI y en Vercel no pasa.
+- `pnpm` es el global de nvm bajo Node 24 (`export PATH="$HOME/.nvm/versions/node/v24.21.0/bin:$PATH"`); no se usa corepack ni se instala pnpm dentro del proyecto.
 - `firebase-debug.log` en la raíz es generado por el Firebase MCP Server de Antigravity (IDE). No pertenece al proyecto — debe estar en `.gitignore`.
 
 ## Estado actual
