@@ -1,7 +1,7 @@
 # FastAPI y servidor
-fastapi==0.115.6
+fastapi==0.168.3
 uvicorn[standard]==0.27.0
-python-multipart==0.0.18
+python-multipart==0.0.31
 
 # Base de datos
 sqlalchemy>=2.0.36,<2.1
@@ -19,7 +19,7 @@ rapidfuzz>=3.0
 beautifulsoup4==4.12.3
 selenium==4.17.2
 lxml>=5.1.0
-requests==2.32.3
+requests==2.34.2
 
 # HTTP Cliente
 httpx==0.26.0
@@ -32,7 +32,7 @@ redis==5.0.1
 pywebpush>=2.0
 
 # Utilidades
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 python-dateutil==2.8.2
 
 # Testing
