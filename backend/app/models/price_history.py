@@ -1,7 +1,7 @@
 """
 Modelo de base de datos para Historial de Precios
 """
-from sqlalchemy import Column, String, Numeric, Boolean, DateTime, ForeignKey, Index, Enum as SQLEnum
+from sqlalchemy import Column, String, Numeric, Boolean, DateTime, ForeignKey, Index, Enum as SQLEnum, and_
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from datetime import timedelta, timezone
@@ -92,3 +92,20 @@ class PriceHistory(Base):
         if scraped_at.tzinfo is None:  # SQLite (tests) devuelve naive aunque la columna sea timestamptz
             scraped_at = scraped_at.replace(tzinfo=timezone.utc)
         return utcnow_aware() - scraped_at > timedelta(hours=STALE_THRESHOLD_HOURS)
+
+
+def is_available(price) -> bool:
+    """
+    True si el precio sirve para comparar: fresco y con stock. Un precio viejo o de un
+    producto agotado se puede mostrar, pero no puede ganar como "el más barato".
+    in_stock nulo cuenta como disponible.
+    """
+    return not price.is_stale and price.in_stock is not False
+
+
+def available_price_filter():
+    """La misma regla que `is_available`, como condición SQL sobre PriceHistory."""
+    return and_(
+        PriceHistory.scraped_at >= utcnow_aware() - timedelta(hours=STALE_THRESHOLD_HOURS),
+        PriceHistory.in_stock.isnot(False),
+    )

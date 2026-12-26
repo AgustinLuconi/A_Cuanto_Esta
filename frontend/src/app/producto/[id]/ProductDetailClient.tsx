@@ -10,6 +10,7 @@ import {
 } from "@/components/design/components";
 import { CATEGORIES_DESIGN, BACKEND_TO_DESIGN } from "@/lib/categoryMap";
 import { computeUnitPrice } from "@/lib/unitPrice";
+import { cheapestAvailable, isAvailable, sortForDisplay } from "@/lib/availablePrices";
 import { useShoppingList } from "@/lib/shoppingListContext";
 import { usePriceAlerts } from "@/lib/priceAlertsContext";
 import type { CurrentPrice } from "@/types";
@@ -38,9 +39,8 @@ export default function ProductDetailClient({ id }: { id: string }) {
     staleTime: 30 * 60 * 1000,
   });
 
-  const cheapestSupermarket = product
-    ? [...product.current_prices].sort((a, b) => a.price - b.price)[0]?.supermarket
-    : undefined;
+  const cheapest = product ? cheapestAvailable(product.current_prices) : null;
+  const cheapestSupermarket = cheapest?.supermarket;
 
   const { data: priceVsInflation } = useQuery({
     queryKey: ["priceVsInflation", id, cheapestSupermarket],
@@ -71,7 +71,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
     );
   }
 
-  const sortedPrices = [...product.current_prices].sort((a, b) => a.price - b.price);
+  const sortedPrices = sortForDisplay(product.current_prices);
   const categoryLabel = CATEGORIES_DESIGN.find(
     (c) => c.id === BACKEND_TO_DESIGN[product.category]
   )?.name;
@@ -90,12 +90,12 @@ export default function ProductDetailClient({ id }: { id: string }) {
       </div>
 
       {/* HEADER */}
-      <div style={{ display: "flex", gap: 24, marginBottom: 28 }}>
+      <div className="product-head">
         {product.image_url
-          ? <img src={product.image_url} alt={product.name} style={{ width: 140, height: 140, objectFit: "contain", borderRadius: 12, border: "1px solid var(--border)", flexShrink: 0 }} />
+          ? <img src={product.image_url} alt={product.name} className="product-photo" />
           : <ImagePlaceholder w={140} h={140} label={product.brand ?? product.name} />}
-        <div style={{ flex: 1 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="product-title">
             <div>
               <div style={{ fontSize: 12, color: "var(--fg-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
                 {product.brand}
@@ -103,7 +103,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
               </div>
               <h1 style={{ fontSize: 26, marginBottom: 8 }}>{product.full_name}</h1>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, flexShrink: 0 }}>
+            <div className="product-actions">
               <button
                 className={has(product.id) ? "btn secondary" : "btn"}
                 style={{ fontSize: 12.5 }}
@@ -137,7 +137,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
               ) : (
                 <button className="btn secondary" style={{ fontSize: 12.5 }}
                   onClick={() => {
-                    setTargetPriceInput(sortedPrices[0] ? String(Math.round(sortedPrices[0].price)) : "");
+                    setTargetPriceInput(cheapest ? String(Math.round(cheapest.price)) : "");
                     setAlertFormOpen(true);
                   }}>
                   <Icon.bell /> Avisarme si baja
@@ -159,7 +159,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
         <div className="card" style={{ padding: 16, marginBottom: 24, background: "var(--good-tint)", display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ fontSize: 24 }}>💡</span>
           <div>
-            <strong>Podés ahorrar {fmtPrice(product.price_difference)}</strong>
+            <strong>Podés ahorrar ${fmtPrice(product.price_difference)}</strong>
             <span style={{ color: "var(--fg-3)" }}> eligiendo bien el supermercado</span>
           </div>
         </div>
@@ -170,19 +170,20 @@ export default function ProductDetailClient({ id }: { id: string }) {
         <>
           <h2 style={{ fontSize: 16, marginBottom: 12 }}>Precios por supermercado</h2>
           <div className="col" style={{ gap: 8, marginBottom: 32 }}>
-            {sortedPrices.map((cp: CurrentPrice, i: number) => {
+            {sortedPrices.map((cp: CurrentPrice) => {
+              const isCheapest = cp.supermarket === cheapestSupermarket;
               const smName = SM_BY_ID[cp.supermarket]?.name ?? cp.supermarket.replace("_", " ");
               const unitPrice = computeUnitPrice(cp.price, product.unit, product.quantity);
               return (
-                <div key={cp.supermarket} className="card" style={{
-                  padding: 14, display: "flex", alignItems: "center", gap: 14,
-                  borderColor: i === 0 ? "var(--good)" : undefined,
+                <div key={cp.supermarket} className="card item-row" style={{
+                  borderColor: isCheapest ? "var(--good)" : undefined,
+                  opacity: isAvailable(cp) ? undefined : 0.65,
                 }}>
                   <SMSwatch sm={cp.supermarket} />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{smName}</div>
                     <div style={{ display: "flex", gap: 6, marginTop: 2, flexWrap: "wrap", alignItems: "center" }}>
-                      {i === 0 && <span className="badge cheapest" style={{ fontSize: 10.5 }}>⭐ Más barato</span>}
+                      {isCheapest && <span className="badge cheapest" style={{ fontSize: 10.5 }}>⭐ Más barato</span>}
                       {cp.was_on_sale && <span className="badge" style={{ fontSize: 10.5 }}>En oferta</span>}
                       {cp.was_on_sale && <DiscountBadge productId={id} supermarket={cp.supermarket} />}
                       {!cp.in_stock && <span className="badge" style={{ fontSize: 10.5, color: "var(--fg-4)" }}>Sin stock</span>}

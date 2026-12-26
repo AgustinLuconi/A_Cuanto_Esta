@@ -66,13 +66,15 @@ def test_search_products_filter_only_in_stock_excludes_out_of_stock(api_client):
 
 
 def test_search_products_sort_by_price(api_client):
-    # precio más bajo de cada producto: Arroz $1.300 < Leche $1.500 < Whiskas $2.000 < Pedigree $5.000
+    # Arroz $1.300 < Leche $1.500 < Pedigree $5.000; Whiskas no tiene stock: sin precio vigente, va
+    # último en los dos sentidos.
     asc = api_client.get("/api/v1/products/search?q=a&sort=price_asc").json()["items"]
     desc = api_client.get("/api/v1/products/search?q=a&sort=price_desc").json()["items"]
 
-    expected = ["Arroz", "Leche", "Alimento para gatos", "Alimento para perros"]
-    assert [next(e for e in expected if i["name"].startswith(e)) for i in asc] == expected
-    assert [i["id"] for i in desc] == [i["id"] for i in reversed(asc)]
+    asc_expected = ["Arroz", "Leche", "Alimento para perros", "Alimento para gatos"]
+    desc_expected = ["Alimento para perros", "Leche", "Arroz", "Alimento para gatos"]
+    assert [next(e for e in asc_expected if i["name"].startswith(e)) for i in asc] == asc_expected
+    assert [next(e for e in desc_expected if i["name"].startswith(e)) for i in desc] == desc_expected
 
 
 def test_get_product_facets_counts_categories(api_client):

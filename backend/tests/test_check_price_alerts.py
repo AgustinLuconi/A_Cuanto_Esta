@@ -18,8 +18,8 @@ def _alert(product_id, target_price, notified_at_price=None):
     ))
 
 
-def _price(value, is_stale=False):
-    return SimpleNamespace(price=Decimal(str(value)), is_stale=is_stale)
+def _price(value, is_stale=False, in_stock=True):
+    return SimpleNamespace(price=Decimal(str(value)), is_stale=is_stale, in_stock=in_stock)
 
 
 def test_alert_triggers_when_price_at_or_below_target():
@@ -51,6 +51,12 @@ def test_alert_retriggers_when_price_drops_further():
 def test_alert_skipped_when_only_stale_prices_available():
     alert = _alert("p1", 500)
     prices = {"p1": [_price(400, is_stale=True)]}
+    assert _due_alerts([alert], prices) == []
+
+
+def test_alert_skipped_when_cheapest_price_is_out_of_stock():
+    alert = _alert("p1", 500)
+    prices = {"p1": [_price(400, in_stock=False), _price(600)]}
     assert _due_alerts([alert], prices) == []
 
 

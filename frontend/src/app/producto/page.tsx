@@ -85,7 +85,7 @@ export default function ProductoIndexPage() {
         <h2>O explorá por categoría</h2>
         <span className="subtle"><span className="mono">12</span> categorías</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 200px), 1fr))", gap: 10 }}>
         {CATEGORIES_DESIGN.map((cat, i) => {
           const count = categoryQueries[i]?.data?.count;
           return (

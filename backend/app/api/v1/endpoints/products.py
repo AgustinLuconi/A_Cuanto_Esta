@@ -5,7 +5,7 @@ GET /api/v1/products          — Listado con paginación y filtros
 GET /api/v1/products/search   — Búsqueda avanzada con filtros de precio y variación
 GET /api/v1/products/{id}     — Detalle con precios actuales por supermercado
 """
-from datetime import timedelta
+from datetime import timedelta, timezone
 from enum import Enum
 from typing import Literal
 from uuid import UUID
@@ -15,7 +15,7 @@ from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
-from app.models.price_history import PriceHistory
+from app.models.price_history import PriceHistory, available_price_filter, is_available
 from app.models.product import Product, ProductCategory
 from app.schemas import price as price_schemas
 from app.schemas import product as product_schemas
@@ -32,7 +32,7 @@ class SortOrder(str, Enum):
 
 
 def _min_price_subquery(db: Session):
-    """Subquery: precio mínimo actual por producto (mínimo entre todos los supermercados)."""
+    """Subquery: precio mínimo vigente (fresco y con stock) por producto, entre todos los supermercados."""
     latest_sq = (
         db.query(
             PriceHistory.product_id,
@@ -55,6 +55,7 @@ def _min_price_subquery(db: Session):
                 PriceHistory.scraped_at == latest_sq.c.max_at,
             ),
         )
+        .filter(available_price_filter())
         .group_by(PriceHistory.product_id)
         .subquery()
     )
@@ -70,7 +71,7 @@ def _apply_price_sort(query, min_price_sq, sort: SortOrder):
 
 
 def _price_spread_subquery(db: Session):
-    """Spread porcentual (max-min)/min × 100 entre supermercados actuales por producto."""
+    """Spread porcentual (max-min)/min × 100 entre los precios vigentes de cada producto."""
     latest_sq = (
         db.query(
             PriceHistory.product_id,
@@ -97,6 +98,7 @@ def _price_spread_subquery(db: Session):
                 PriceHistory.scraped_at == latest_sq.c.max_at,
             ),
         )
+        .filter(available_price_filter())
         .group_by(PriceHistory.product_id)
         .subquery()
     )
@@ -210,7 +212,8 @@ def _build_products_with_prices(
     result = []
     for product in products:
         current_prices = prices_by_product.get(product.id, [])
-        prices_values = [float(ph.price) for ph in current_prices]
+        # Solo precios vigentes: los viejos o sin stock van en current_prices, pero no compiten.
+        prices_values = [float(ph.price) for ph in current_prices if is_available(ph)]
         lowest = min(prices_values) if prices_values else None
         highest = max(prices_values) if prices_values else None
         difference = round(highest - lowest, 2) if (highest and lowest) else None
@@ -289,6 +292,7 @@ def search_products(
                 PriceHistory.was_on_sale,
                 PriceHistory.in_stock,
                 PriceHistory.discount_percentage,
+                available_price_filter().label("is_available"),
             )
             .join(
                 latest_price_sq,
@@ -310,6 +314,8 @@ def search_products(
             query = query.filter(latest_ph.c.in_stock == True)
         if min_discount is not None:
             query = query.filter(latest_ph.c.discount_percentage >= min_discount)
+        if price_min is not None or price_max is not None:
+            query = query.filter(latest_ph.c.is_available)
         if price_min is not None:
             query = query.filter(latest_ph.c.price >= price_min)
         if price_max is not None:
@@ -465,6 +471,15 @@ def count_products(
     if category:
         query = query.filter(Product.category == category)
     return {"count": query.scalar()}
+
+
+@router.get("/last-update")
+def last_price_update(db: Session = Depends(get_db)) -> dict:
+    """Fecha del último precio guardado, para mostrar qué tan al día está el catálogo."""
+    last = db.query(func.max(PriceHistory.scraped_at)).scalar()
+    if last is not None and last.tzinfo is None:  # SQLite (tests) devuelve naive
+        last = last.replace(tzinfo=timezone.utc)
+    return {"last_updated": last}
 
 
 @router.get("/bulk", response_model=list[product_schemas.ProductWithPrices])

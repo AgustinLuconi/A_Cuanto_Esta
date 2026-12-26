@@ -10,6 +10,7 @@ import type { ProductCategory, ProductList, ProductWithPrices } from "@/types";
 import { CATEGORIES_DESIGN, DESIGN_TO_BACKEND, SUPERMARKETS_DESIGN as SUPERMARKETS_LIST } from "@/lib/categoryMap";
 import { Price, SMSwatch, ImagePlaceholder, Icon, fmtPrice } from "@/components/design/components";
 import { computeUnitPrice } from "@/lib/unitPrice";
+import { cheapestAvailable, isAvailable } from "@/lib/availablePrices";
 import { useShoppingList } from "@/lib/shoppingListContext";
 
 export default function ResultadosContent() {
@@ -29,6 +30,7 @@ export default function ResultadosContent() {
   const [committedMin, setCommittedMin] = useState<string>("");
   const [committedMax, setCommittedMax] = useState<string>("");
   const [variationFilter, setVariationFilter] = useState<"down" | "low" | "high" | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false); // solo en celular: en escritorio siempre se ven
   const [catOpen, setCatOpen] = useState(false);
   const [smOpen, setSmOpen] = useState(true);
   const [priceOpen, setPriceOpen] = useState(false);
@@ -117,6 +119,8 @@ export default function ResultadosContent() {
     if (page !== 1) goToPage(1);
   };
 
+  const activeFilters = (categoria ? 1 : 0) + smFilter.size + (committedMin || committedMax ? 1 : 0) + (variationFilter ? 1 : 0);
+
   const catLabel = categoria
     ? (CATEGORIES_DESIGN.find((c) => c.id === categoria)?.name ?? categoria)
     : null;
@@ -130,7 +134,7 @@ export default function ResultadosContent() {
           {catLabel && <><span style={{ margin: "0 6px" }}>›</span><span>{catLabel}</span></>}
           {q && <><span style={{ margin: "0 6px" }}>›</span><span style={{ color: "var(--fg)" }}>&quot;{q}&quot;</span></>}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 24, justifyContent: "space-between" }}>
+        <div className="results-head">
           <div>
             <h1 style={{ fontSize: 24 }}>
               {q ? `Resultados para "${q}"` : catLabel ?? "Productos"}
@@ -143,7 +147,7 @@ export default function ResultadosContent() {
             </div>
           </div>
           {/* Search inline */}
-          <div className="search" style={{ maxWidth: 360 }}>
+          <div className="search results-search">
             <span className="search-icon"><Icon.search /></span>
             <input
               defaultValue={q}
@@ -159,11 +163,17 @@ export default function ResultadosContent() {
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 24 }}>
+      <button className="btn secondary filters-toggle" aria-expanded={filtersOpen} aria-controls="filtros"
+        onClick={() => setFiltersOpen((o) => !o)}>
+        <Icon.filter /> {filtersOpen ? "Ocultar filtros" : "Filtros"}
+        {activeFilters > 0 && <span className="mono"> · {activeFilters}</span>}
+      </button>
+
+      <div className="results-layout">
         {/* SIDEBAR — scroll independiente. Las secciones colapsables garantizan que
             en el estado default (~340px) no haya scrollbar ni captura accidental. */}
-        <div style={{ width: 260, flexShrink: 0, position: "sticky", top: 76 }}>
-        <div className="col" style={{ gap: 18, maxHeight: "calc(100vh - 96px)", overflowY: "auto", overscrollBehavior: "contain", paddingRight: 2, paddingBottom: 8 }}>
+        <div id="filtros" className={`results-filters${filtersOpen ? " open" : ""}`}>
+        <div className="col results-filters-scroll">
           {/* Categorías — colapsable */}
           <div className="card" style={{ padding: 16 }}>
             <button
@@ -332,9 +342,9 @@ export default function ResultadosContent() {
         </div>{/* /sidebar */}
 
         {/* RESULTS */}
-        <div ref={topRef} className="col" style={{ flex: 1, gap: 16 }}>
+        <div ref={topRef} className="col results-list">
           {/* Sort bar */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div className="sort-bar">
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               {catLabel && (
                 <button className="chip active"
@@ -349,7 +359,7 @@ export default function ResultadosContent() {
                 </button>
               )}
             </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <div className="sort-options">
               <span style={{ fontSize: 12, color: "var(--fg-3)" }}>Ordenar por</span>
               <button className={`chip${sort === "relevance" ? " active" : ""}`} onClick={() => changeSort("relevance")}>Relevancia</button>
               <button className={`chip${sort === "price_asc" ? " active" : ""}`} onClick={() => changeSort("price_asc")}>Precio ↑</button>
@@ -434,8 +444,7 @@ function ProductCardFull({ product, isCheapest = false }: {
   const addToCart = (e: React.MouseEvent) => { e.stopPropagation(); add(product.id); };
 
   const lowestPrice = product.lowest_price ?? null;
-  const cheapestSm = product.current_prices.reduce((best, cp) =>
-    (!best || cp.price < best.price) ? cp : best, null as ProductWithPrices["current_prices"][0] | null);
+  const cheapestSm = cheapestAvailable(product.current_prices);
   const unitPrice = lowestPrice != null ? computeUnitPrice(lowestPrice, product.unit, product.quantity) : null;
 
   const imageEl = product.image_url
@@ -452,7 +461,7 @@ function ProductCardFull({ product, isCheapest = false }: {
           borderColor: "var(--good)",
           cursor: "pointer", position: "relative", overflow: "hidden",
         }}>
-        <div style={{ position: "absolute", top: 14, right: 14, display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="cheapest-actions">
           <span className="badge cheapest">⭐ Más barato</span>
           <button className="btn secondary" style={{ padding: "5px 9px", fontSize: 11.5 }} onClick={addToCart} aria-label="Agregar al changuito">
             <Icon.plus /> <Icon.cart />
@@ -474,11 +483,11 @@ function ProductCardFull({ product, isCheapest = false }: {
               )}
             </div>
             {cheapestSm && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--fg-2)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: "var(--fg-2)" }}>
                 más barato en <SMSwatch sm={cheapestSm.supermarket} />
                 <strong>{cheapestSm.supermarket.replace("_", " ")}</strong>
                 <span style={{ display: "inline-block", width: 4, height: 4, borderRadius: "50%", background: "var(--fg-4)" }} />
-                Disponible en <strong className="mono">{product.current_prices.length}/9</strong>
+                Disponible en <strong className="mono">{product.current_prices.filter(isAvailable).length}/9</strong>
               </div>
             )}
           </div>
@@ -494,7 +503,7 @@ function ProductCardFull({ product, isCheapest = false }: {
       onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-strong)"; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; }}
     >
-      <div style={{ display: "grid", gridTemplateColumns: "80px 1fr 220px auto", gap: 18, alignItems: "center" }}>
+      <div className="product-row">
         {imageEl}
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 11, color: "var(--fg-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 3 }}>
@@ -508,7 +517,7 @@ function ProductCardFull({ product, isCheapest = false }: {
             </div>
           )}
         </div>
-        <div>
+        <div className="product-row-price">
           {lowestPrice != null ? (
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 6 }}>
@@ -527,10 +536,10 @@ function ProductCardFull({ product, isCheapest = false }: {
               )}
             </>
           ) : (
-            <div style={{ fontSize: 13, color: "var(--fg-4)" }}>Sin precio disponible</div>
+            <div style={{ fontSize: 13, color: "var(--fg-4)" }}>Sin precio vigente</div>
           )}
         </div>
-        <button className="btn secondary" style={{ padding: "8px 10px", fontSize: 12 }} onClick={addToCart} aria-label="Agregar al changuito">
+        <button className="btn secondary product-row-add" style={{ padding: "8px 10px", fontSize: 12 }} onClick={addToCart} aria-label="Agregar al changuito">
           <Icon.plus /> <Icon.cart />
         </button>
       </div>
