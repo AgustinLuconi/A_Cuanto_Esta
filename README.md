@@ -8,7 +8,7 @@ Plataforma de comparación de precios en supermercados argentinos con historial 
 - **3,295 productos** unicos en base de datos
 - **5,078 registros** de precio con historial
 - **15,725 indicadores** economicos (inflacion, dolar, UVA, riesgo pais)
-- **13 endpoints** REST funcionando
+- **En produccion**: frontend en Vercel, backend en Render y base PostgreSQL en Neon
 - **24.5%** de productos comparables entre 2+ supermercados (matching por EAN/barcode)
 
 ## Supermercados soportados
@@ -22,16 +22,24 @@ Plataforma de comparación de precios en supermercados argentinos con historial 
 | Jumbo | VTEX (Cencosud) | 572 | Si | Nacional |
 | Dia | VTEX | 560 | Si | Nacional |
 | Chango Mas | VTEX (GDN/ex-Walmart) | 547 | Si | Nacional |
-| La Anonima | API propia | 266 | No (ID interno) | Nacional |
+| La Anonima (\*) | API propia | 266 | No (ID interno) | Nacional |
 | Atomo | PrestaShop AJAX | 557 | Si | Regional (Mendoza) |
+
+(\*) Fuera del scraping diario: su API rechaza los pedidos desde GitHub Actions.
+
+Un precio cuenta como **vigente** si tiene menos de 72 horas y hay stock. Los demas se muestran, pero no compiten por el mas barato ni suman en el changuito.
 
 ## Stack tecnologico
 
 **Backend:** Python 3.14, FastAPI, SQLAlchemy, Alembic, PostgreSQL, requests
 
+**Frontend:** Next.js 15, React 19, TypeScript, TanStack Query, Tailwind CSS
+
 **Scraping:** APIs JSON publicas (VTEX, Constructor.io, PrestaShop, custom). No usa Selenium ni headless browser.
 
-**Datos economicos:** ArgentinaDatos API, DolarAPI, Datos.gob.ar
+**Datos economicos:** ArgentinaDatos API, DolarAPI, Datos.gob.ar, INDEC
+
+**Automatizacion:** GitHub Actions (scraping diario, indicadores y alertas de precio)
 
 ## Instalacion
 
@@ -82,16 +90,20 @@ python scripts/fetch_economic_data.py
 ```
 backend/
 ├── app/
-│   ├── api/v1/endpoints/    # 5 routers: products, prices, economic, analysis, locations
+│   ├── api/v1/endpoints/    # routers: products, prices, economic, indec, analysis, push, supermarkets
 │   ├── config/              # settings.py (Pydantic), database.py (SQLAlchemy)
-│   ├── models/              # product, price_history, economic_indicator, location
+│   ├── models/              # product, price_history, economic_indicator, indec_observation, price_alert, push_subscription
 │   ├── schemas/             # Pydantic schemas para request/response
 │   ├── scrapers/            # 9 scrapers (base.py → carrefour → vea/disco/jumbo/dia/chango_mas, coto, atomo, la_anonima)
 │   ├── services/            # Logica de negocio y clientes API economicos
-│   └── utils/               # Normalizacion, location_utils
-├── alembic/versions/        # 9 migraciones
+│   └── utils/               # Helpers de fecha y hora
+├── alembic/versions/        # Migraciones
 ├── scripts/                 # Scripts de test y populate por supermercado
 └── tests/
+frontend/
+├── src/app/                 # Paginas (Next.js App Router)
+├── src/components/          # Componentes y estilos
+└── src/lib/                 # Cliente de la API y logica
 ```
 
 ## API REST
@@ -109,10 +121,9 @@ Base URL: `http://localhost:8000/api/v1`
 | GET | `/economic/context` | Contexto macroeconomico actual |
 | GET | `/economic/inflation/history` | Historial de inflacion |
 | GET | `/analysis/price-vs-inflation` | Comparar evolucion de precio vs inflacion |
-| GET | `/locations/regions` | Listar regiones de Argentina |
-| GET | `/locations/provinces` | Listar provincias |
-| GET | `/locations/coverage` | Cobertura de datos por ubicacion |
-| GET | `/locations/prices/by-location` | Precios filtrados por ubicacion |
+| GET | `/products/last-update` | Fecha del ultimo precio guardado |
+| GET | `/indec/overview` | Datos oficiales del INDEC |
+| GET | `/push/alerts` | Alertas de precio de un dispositivo |
 
 Documentacion interactiva en `/docs` (Swagger UI) cuando el servidor esta corriendo.
 
@@ -137,9 +148,9 @@ Los scrapers VTEX heredan toda la logica de `CarrefourScraper` — cada subclase
 
 ## Modelo de datos
 
-3 tablas principales:
+Tablas principales:
 - **products** — Catalogo normalizado (un producto = un barcode, multiples supermercados)
-- **price_history** — Historial de precios con ubicacion geografica (province, region, city)
+- **price_history** — Historial de precios
 - **economic_indicators** — Inflacion, dolar, UVA, riesgo pais, plazo fijo
 
 Ver [docs/DATABASE.md](docs/DATABASE.md) para esquema completo.
@@ -148,10 +159,11 @@ Ver [docs/DATABASE.md](docs/DATABASE.md) para esquema completo.
 
 - [x] Fase 1: Modelos + primer scraper (Coto)
 - [x] Fase 2: 9 supermercados + normalizacion + matching por barcode
-- [x] Fase 3: API REST (13 endpoints) + sistema de regiones
-- [ ] Fase 4: Frontend React
-- [ ] Fase 5: Automatizacion con Celery
-- [ ] Fase 6: Docker + Deploy
+- [x] Fase 3: API REST
+- [x] Fase 4: Frontend (Next.js)
+- [x] Fase 5: Automatizacion con GitHub Actions
+- [x] Fase 6: Deploy (Vercel + Render + Neon)
+- [ ] Reincorporar La Anonima al scraping diario
 
 ## Licencia
 

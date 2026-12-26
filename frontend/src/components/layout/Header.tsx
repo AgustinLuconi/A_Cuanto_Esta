@@ -116,15 +116,18 @@ export default function Header() {
       <div className="topbar-spacer" />
 
       <div className="tb-control">
-        <Dropdown
-          open={smOpen}
-          setOpen={setSmOpen}
-          label={<>Supermercados: <strong>{supermarketLabel}</strong> <Icon.chevron /></>}
-          items={SUPERMARKETS}
-          selected={supermarketId}
-          onSelect={handleSupermarketSelect}
-        />
-        <Link href="/changuito" className="tb-pill" style={{ position: "relative", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+        {/* En celular se oculta: el mismo filtro está en "Filtros" dentro de /resultados */}
+        <div className="tb-supermarkets">
+          <Dropdown
+            open={smOpen}
+            setOpen={setSmOpen}
+            label={<>Supermercados: <strong>{supermarketLabel}</strong> <Icon.chevron /></>}
+            items={SUPERMARKETS}
+            selected={supermarketId}
+            onSelect={handleSupermarketSelect}
+          />
+        </div>
+        <Link href="/changuito" aria-label="Mi changuito" className="tb-pill" style={{ position: "relative", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
           <Icon.cart />
           {itemCount > 0 && (
             <span style={{
@@ -137,7 +140,7 @@ export default function Header() {
             </span>
           )}
         </Link>
-        <Link href="/alertas" className="tb-pill" style={{ position: "relative", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+        <Link href="/alertas" aria-label="Mis alertas de precio" className="tb-pill" style={{ position: "relative", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
           <Icon.bell />
           {alerts.length > 0 && (
             <span style={{

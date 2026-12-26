@@ -21,6 +21,7 @@ from app.api.v1.endpoints.products import _get_current_prices_bulk
 from app.config.database import SessionLocal
 from app.config.settings import settings
 from app.models.price_alert import PriceAlert
+from app.models.price_history import is_available
 from app.models.push_subscription import PushSubscription
 
 try:
@@ -40,10 +41,10 @@ def _due_alerts(alerts: list, prices_by_product: dict) -> list[tuple]:
     due = []
     for alert in alerts:
         current_prices = prices_by_product.get(alert.product_id, [])
-        fresh_prices = [float(ph.price) for ph in current_prices if not ph.is_stale]
-        if not fresh_prices:
+        available_prices = [float(ph.price) for ph in current_prices if is_available(ph)]
+        if not available_prices:
             continue
-        lowest = min(fresh_prices)
+        lowest = min(available_prices)
         if lowest > float(alert.target_price):
             continue
         if alert.notified_at_price is not None and float(alert.notified_at_price) == lowest:
