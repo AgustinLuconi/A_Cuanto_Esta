@@ -44,6 +44,12 @@ export async function getProductCount(
   return ProductCountSchema.parse(data);
 }
 
+/** Fecha ISO del último precio guardado, o null si no hay precios. */
+export async function getLastPriceUpdate(): Promise<string | null> {
+  const { data } = await api.get("/products/last-update");
+  return z.object({ last_updated: z.string().nullable() }).parse(data).last_updated;
+}
+
 export type SortOrder = "relevance" | "price_asc" | "price_desc" | "variation";
 
 export async function searchProducts(

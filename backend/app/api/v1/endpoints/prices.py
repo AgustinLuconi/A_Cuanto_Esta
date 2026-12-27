@@ -13,7 +13,7 @@ from sqlalchemy import and_, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.config.database import get_db
-from app.models.price_history import PriceHistory, Supermarket
+from app.models.price_history import PriceHistory, Supermarket, is_available
 from app.models.product import Product, ProductCategory
 from app.schemas import price as schemas_price
 from app.utils.time import utcnow_aware
@@ -103,12 +103,15 @@ def compare_prices(
             status_code=404, detail="No hay precios disponibles para este producto"
         )
 
-    price_values = [float(ph.price) for ph in current_prices]
+    # Compiten solo los precios vigentes; si no queda ninguno, se compara con lo que haya
+    # (cada precio informa is_stale e in_stock).
+    candidates = [ph for ph in current_prices if is_available(ph)] or current_prices
+    price_values = [float(ph.price) for ph in candidates]
     lowest = min(price_values)
     highest = max(price_values)
     difference = round(highest - lowest, 2)
     difference_pct = round((difference / highest) * 100, 2) if highest else 0.0
-    best_deal = min(current_prices, key=lambda ph: float(ph.price)).supermarket
+    best_deal = min(candidates, key=lambda ph: float(ph.price)).supermarket
 
     return schemas_price.PriceComparison(
         product_id=product.id,

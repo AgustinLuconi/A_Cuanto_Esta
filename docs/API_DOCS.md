@@ -37,7 +37,7 @@ Busqueda avanzada con filtros de precio.
 
 Detalle de un producto con precios actuales en todos los supermercados.
 
-Incluye `current_prices` (precio mas reciente por supermercado), `lowest_price`, `highest_price` y `price_difference`.
+Incluye `current_prices` (precio mas reciente por supermercado), `lowest_price`, `highest_price` y `price_difference`. Los tres ultimos se calculan solo con precios vigentes (menos de 72 hs y con stock) y son `null` si no hay ninguno.
 
 ---
 

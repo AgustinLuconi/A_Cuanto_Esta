@@ -34,7 +34,7 @@ export default function AlertasPage() {
     <div className="page">
       <h1 style={{ fontSize: 22, marginBottom: 6 }}>Mis alertas de precio</h1>
       <p style={{ color: "var(--fg-3)", fontSize: 12.5, marginBottom: 20 }}>
-        Te avisamos con una notificación del navegador cuando visites el sitio y el precio ya haya bajado — no es un aviso por mail ni push con el navegador cerrado.
+        Revisamos los precios una vez por día y te mandamos una notificación a este dispositivo cuando alguno llega a tu objetivo, aunque no tengas el sitio abierto. No enviamos mails.
       </p>
       <div className="col" style={{ gap: 10 }}>
         {isLoading && <div style={{ color: "var(--fg-4)", padding: "24px 0" }}>Cargando…</div>}
@@ -43,7 +43,7 @@ export default function AlertasPage() {
           if (!p) return null;
           const met = p.lowest_price != null && p.lowest_price <= alert.targetPrice;
           return (
-            <div key={alert.productId} className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 14 }}>
+            <div key={alert.productId} className="card item-row">
               {p.image_url
                 ? <img src={p.image_url} alt={p.name} style={{ width: 56, height: 56, objectFit: "contain", borderRadius: 8, border: "1px solid var(--border)" }} />
                 : <ImagePlaceholder w={56} h={56} label={p.brand ?? p.name} />}

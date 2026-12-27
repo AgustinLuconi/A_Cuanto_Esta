@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { getProductCount, getEconomicContext, getProductFacets, getPriceIndex, getTopMovers } from "@/lib/api";
+import { getProductCount, getEconomicContext, getProductFacets, getPriceIndex, getTopMovers, getLastPriceUpdate } from "@/lib/api";
+import { lastUpdateLabel } from "@/lib/lastUpdate";
 import { CATEGORIES_DESIGN } from "@/lib/categoryMap";
 import { CatIcon } from "@/components/design/icons";
 import { VarBadge, fmtPrice, fmtPct, Icon } from "@/components/design/components";
@@ -25,9 +26,6 @@ function parseEco(eco: EconomicContext) {
     dollarOficialChange:  eco.dollar_oficial_change != null ? eco.dollar_oficial_change / 100 : null,
     riskCountry:          eco.risk_country,
     riskCountryChange:    eco.risk_country_change != null ? eco.risk_country_change / 100 : null,
-    asOfDate:             eco.last_updated
-      ? new Date(eco.last_updated).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" })
-      : "–",
   };
 }
 
@@ -66,6 +64,12 @@ export default function Home() {
     staleTime: 10 * 60 * 1000,
   });
 
+  const { data: lastUpdate } = useQuery({
+    queryKey: ["lastPriceUpdate"],
+    queryFn: getLastPriceUpdate,
+    staleTime: 10 * 60 * 1000,
+  });
+
   const totalCount = countData?.count ?? null;
   const eco = ecoData ? parseEco(ecoData) : null;
 
@@ -75,8 +79,8 @@ export default function Home() {
   };
 
   return (
-    <div className="page" style={{ paddingTop: 40 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 40, alignItems: "start" }}>
+    <div className="page home-page">
+      <div className="layout-aside layout-aside--home">
 
         {/* LEFT — search + categories */}
         <div>
@@ -84,10 +88,9 @@ export default function Home() {
           <div style={{ textAlign: "center", marginBottom: 36 }}>
             <div style={{ display: "inline-flex", gap: 6, alignItems: "center", color: "var(--fg-3)", fontSize: 12, marginBottom: 14, padding: "4px 12px", background: "var(--bg-2)", borderRadius: 999, border: "1px solid var(--border)" }}>
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--good)", display: "inline-block" }} />
-              Precios actualizados hoy
-              {eco?.asOfDate && <> · <span className="mono">{eco.asOfDate}</span></>}
+              {lastUpdate ? lastUpdateLabel(lastUpdate) : "Supermercados de Argentina"}
             </div>
-            <h1 style={{ fontSize: 44, marginBottom: 8, letterSpacing: "-0.025em" }}>
+            <h1 className="hero-title">
               ¿A cuánto está?
             </h1>
             <p style={{ color: "var(--fg-2)", fontSize: 16, margin: 0 }}>
@@ -161,8 +164,8 @@ export default function Home() {
                 Mayor variación
               </span>
               {topMovers.map((t) => (
-                <button key={t.product_id} className="chip" onClick={() => submit(t.product_name)}>
-                  {t.product_name}
+                <button key={t.product_id} className="chip" style={{ maxWidth: "100%" }} onClick={() => submit(t.product_name)}>
+                  <span className="ellipsis">{t.product_name}</span>
                   <span style={{ color: t.change_pct >= 0 ? "var(--bad)" : "var(--good)", fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 600 }}>
                     {fmtPct(t.change_pct)}
                   </span>
@@ -181,7 +184,7 @@ export default function Home() {
               )}
             </span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
             {CATEGORIES_DESIGN.map((cat) => {
               const count = categoryFacets?.[cat.backendId];
               return (

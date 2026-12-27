@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { getProductsBulk } from "@/lib/api";
+import { cheapestAvailable, computeCartTotals } from "@/lib/availablePrices";
 import { useShoppingList } from "@/lib/shoppingListContext";
 import { Price, SMSwatch, SM_BY_ID, ImagePlaceholder, Icon, fmtPrice } from "@/components/design/components";
-import type { ProductWithPrices, Supermarket } from "@/types";
 
 export default function ChanguitoPage() {
   const { items, remove, setQty, clear } = useShoppingList();
@@ -23,32 +23,8 @@ export default function ChanguitoPage() {
   // "no disponible" por error.
   const missingIds = isLoading ? [] : items.map((i) => i.productId).filter((id) => !productById.has(id));
 
-  // Total "estrategia mixta": cada producto al precio más barato disponible,
-  // sin importar en qué supermercado.
-  let mixedTotal = 0;
-  for (const item of items) {
-    const p = productById.get(item.productId);
-    if (p?.lowest_price != null) mixedTotal += p.lowest_price * item.qty;
-  }
-
-  // Total por supermercado — solo para los que tienen TODOS los productos de
-  // la lista, para poder responder "¿me conviene comprar todo en un solo lugar?".
-  const allSupermarkets = new Set<Supermarket>();
-  for (const p of products) for (const cp of p.current_prices) allSupermarkets.add(cp.supermarket);
-
-  const totalsBySupermarket: { supermarket: Supermarket; total: number; covers: number }[] = [];
-  for (const sm of Array.from(allSupermarkets)) {
-    let total = 0;
-    let covers = 0;
-    for (const item of items) {
-      const p = productById.get(item.productId);
-      const cp = p?.current_prices.find((c) => c.supermarket === sm);
-      if (cp) { total += cp.price * item.qty; covers += 1; }
-    }
-    totalsBySupermarket.push({ supermarket: sm, total, covers });
-  }
-  totalsBySupermarket.sort((a, b) => b.covers - a.covers || a.total - b.total);
-  const fullCoverageTotals = totalsBySupermarket.filter((t) => t.covers === items.length && items.length > 0);
+  // Solo cuentan precios vigentes (frescos y con stock) — ver lib/availablePrices.
+  const { mixedTotal, singleStore: fullCoverageTotals, unpricedIds } = computeCartTotals(items, productById);
   const bestFullCoverage = fullCoverageTotals[0];
   const savingsVsBest = bestFullCoverage ? bestFullCoverage.total - mixedTotal : null;
 
@@ -80,17 +56,16 @@ export default function ChanguitoPage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, alignItems: "start" }}>
+      <div className="layout-aside">
         {/* LISTA */}
         <div className="col" style={{ gap: 10 }}>
           {isLoading && <div style={{ color: "var(--fg-4)", padding: "24px 0" }}>Cargando…</div>}
           {items.map((item) => {
             const p = productById.get(item.productId);
             if (!p) return null;
-            const cheapest = p.current_prices.reduce((best, cp) =>
-              (!best || cp.price < best.price) ? cp : best, null as ProductWithPrices["current_prices"][0] | null);
+            const cheapest = cheapestAvailable(p.current_prices);
             return (
-              <div key={item.productId} className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 14 }}>
+              <div key={item.productId} className="card item-row">
                 {p.image_url
                   ? <img src={p.image_url} alt={p.name} style={{ width: 56, height: 56, objectFit: "contain", borderRadius: 8, border: "1px solid var(--border)" }} />
                   : <ImagePlaceholder w={56} h={56} label={p.brand ?? p.name} />}
@@ -98,6 +73,9 @@ export default function ChanguitoPage() {
                   <Link href={`/producto/${p.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: "var(--fg)", textDecoration: "none" }}>
                     {p.full_name}
                   </Link>
+                  {!cheapest && (
+                    <div style={{ fontSize: 12, color: "var(--fg-4)", marginTop: 3 }}>Sin precio vigente · no suma al total</div>
+                  )}
                   {cheapest && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--fg-3)", marginTop: 3 }}>
                       más barato en <SMSwatch sm={cheapest.supermarket} size="sm" />
@@ -123,13 +101,18 @@ export default function ChanguitoPage() {
         </div>
 
         {/* RESUMEN */}
-        <div className="card" style={{ padding: 20, position: "sticky", top: 20 }}>
+        <div className="card cart-summary">
           <h3 style={{ fontSize: 14, marginBottom: 14 }}>Resumen</h3>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 13 }}>
             <span style={{ color: "var(--fg-3)" }}>Comprando cada producto en su super más barato</span>
           </div>
           <div style={{ marginBottom: 18 }}>
             <Price value={mixedTotal} size="xl" />
+            {unpricedIds.length > 0 && (
+              <div style={{ fontSize: 11.5, color: "var(--fg-3)", marginTop: 6 }}>
+                No incluye {unpricedIds.length} producto{unpricedIds.length > 1 ? "s" : ""} sin precio vigente.
+              </div>
+            )}
           </div>
 
           {fullCoverageTotals.length > 0 && (
@@ -155,9 +138,9 @@ export default function ChanguitoPage() {
               )}
             </>
           )}
-          {fullCoverageTotals.length === 0 && items.length > 1 && (
+          {fullCoverageTotals.length === 0 && mixedTotal > 0 && (
             <div style={{ fontSize: 11.5, color: "var(--fg-4)" }}>
-              Ningún supermercado tiene todos los productos de tu lista — comparación por lugar único no disponible.
+              Ningún supermercado tiene hoy todos los productos de tu lista — comparación por lugar único no disponible.
             </div>
           )}
         </div>

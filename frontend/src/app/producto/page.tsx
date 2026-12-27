@@ -2,20 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueries } from "@tanstack/react-query";
-import { getProductCount } from "@/lib/api";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { getProductCount, getTopMovers } from "@/lib/api";
 import { CATEGORIES_DESIGN } from "@/lib/categoryMap";
 import { CatIcon } from "@/components/design/icons";
 import { Icon, fmtPct } from "@/components/design/components";
-
-const TRENDING = [
-  { q: "Aceite girasol",    change: 0.185,  dir: "up"   },
-  { q: "Leche entera",      change: -0.032, dir: "down" },
-  { q: "Yerba mate",        change: 0.074,  dir: "up"   },
-  { q: "Arroz largo",       change: 0.091,  dir: "up"   },
-  { q: "Pan lactal",        change: 0.052,  dir: "up"   },
-  { q: "Fideos spaghetti",  change: -0.018, dir: "down" },
-];
 
 export default function ProductoIndexPage() {
   const router = useRouter();
@@ -29,8 +20,15 @@ export default function ProductoIndexPage() {
     })),
   });
 
-  const submit = (q?: string) => {
-    const term = (q ?? query).trim();
+  // Misma consulta (y misma caché) que el inicio.
+  const { data: topMovers = [] } = useQuery({
+    queryKey: ["topMovers"],
+    queryFn: () => getTopMovers(7, 6),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const submit = () => {
+    const term = query.trim();
     if (term) router.push(`/resultados?q=${encodeURIComponent(term)}`);
   };
 
@@ -63,29 +61,31 @@ export default function ProductoIndexPage() {
           </button>
         </div>
 
-        {/* Trending chips */}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ fontSize: 12, color: "var(--fg-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginRight: 4 }}>
-            <Icon.trend style={{ verticalAlign: -2, marginRight: 4 }} />
-            Tendencias
-          </span>
-          {TRENDING.map((t) => (
-            <button key={t.q} className="chip" onClick={() => submit(t.q)}>
-              {t.q}
-              <span style={{ color: t.dir === "up" ? "var(--bad)" : "var(--good)", fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 600 }}>
-                {fmtPct(t.change)}
-              </span>
-            </button>
-          ))}
-        </div>
+        {/* Productos que más variaron; sin historial suficiente no se muestra nada */}
+        {topMovers.length > 0 && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ fontSize: 12, color: "var(--fg-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", width: "100%", textAlign: "center" }}>
+              <Icon.trend style={{ display: "inline", verticalAlign: -2, marginRight: 4 }} />
+              Mayor variación · 7 días
+            </span>
+            {topMovers.map((t) => (
+              <button key={t.product_id} className="chip" style={{ maxWidth: "100%" }} onClick={() => router.push(`/producto/${t.product_id}`)}>
+                <span className="ellipsis">{t.product_name}</span>
+                <span style={{ color: t.change_pct >= 0 ? "var(--bad)" : "var(--good)", fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 600 }}>
+                  {fmtPct(t.change_pct)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Categories grid */}
       <div className="section-head">
         <h2>O explorá por categoría</h2>
-        <span className="subtle"><span className="mono">12</span> categorías</span>
+        <span className="subtle"><span className="mono">{CATEGORIES_DESIGN.length}</span> categorías</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 200px), 1fr))", gap: 10 }}>
         {CATEGORIES_DESIGN.map((cat, i) => {
           const count = categoryQueries[i]?.data?.count;
           return (
