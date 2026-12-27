@@ -121,6 +121,7 @@ Base URL: `http://localhost:8000/api/v1`
 | GET | `/economic/context` | Contexto macroeconomico actual |
 | GET | `/economic/inflation/history` | Historial de inflacion |
 | GET | `/analysis/price-vs-inflation` | Comparar evolucion de precio vs inflacion |
+| POST | `/analysis/basket-inflation` | Inflacion personal: tu changuito vs. el INDEC |
 | GET | `/products/last-update` | Fecha del ultimo precio guardado |
 | GET | `/indec/overview` | Datos oficiales del INDEC |
 | GET | `/push/alerts` | Alertas de precio de un dispositivo |

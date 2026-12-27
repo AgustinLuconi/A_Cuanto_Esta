@@ -97,6 +97,21 @@ Historial de inflacion.
 
 ---
 
+## Inflacion personal
+
+### POST /analysis/basket-inflation
+
+Cuanto cambio el costo de un changuito frente a la inflacion oficial. No guarda nada.
+
+Body: `{"items": [{"product_id": "<uuid>", "qty": 2}], "days": 30}` (`days`: 30, 60 o 90; hasta 100 productos).
+
+- Canasta fija: cada producto se valua en su supermercado mas barato al inicio y al final, solo entre los supermercados con precio en ambos momentos. Los que no se pueden comparar van en `excluded_ids`.
+- El precio inicial es el mas cercano a hace `days` dias, con 3 dias de margen.
+- `official` acumula los ultimos 1, 2 o 3 meses publicados por el INDEC (`months`), general y de alimentos y bebidas. No coincide dia a dia con la ventana del changuito.
+- Los `*_pct` son fracciones (0.02 = 2%).
+
+---
+
 ## INDEC
 
 Datos oficiales del INDEC, guardados en la base propia (`indec_observations`). Se sincronizan a diario con el workflow `indec-sync`. Si el INDEC cae, estos endpoints siguen respondiendo con lo ya guardado.

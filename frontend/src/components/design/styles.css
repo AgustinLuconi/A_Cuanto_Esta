@@ -562,7 +562,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 /* Contenido + columna lateral (inicio, changuito) */
 .layout-aside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .layout-aside--home { gap: 40px; }
-.cart-summary { padding: 20px; position: sticky; top: 76px; }
 
 /* Fila imagen + texto + acciones (changuito, alertas, precios por súper) */
 .item-row { padding: 14px; display: flex; align-items: center; gap: 14px; }
@@ -594,7 +593,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .page { padding: 24px 16px 64px; }
 
   .layout-aside { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .cart-summary { position: static; }
 
   .filters-toggle { display: inline-flex; width: 100%; justify-content: center; margin-bottom: 16px; }
   .results-layout { flex-direction: column; align-items: stretch; gap: 16px; }

@@ -221,6 +221,29 @@ export const PriceIndexSchema = z.object({
 });
 export type PriceIndex = z.infer<typeof PriceIndexSchema>;
 
+// Inflación personal (POST /analysis/basket-inflation). Los *_pct son fracciones: 0.02 = 2%.
+export type BasketDays = 30 | 60 | 90;
+export const BasketInflationSchema = z.object({
+  period_days: z.number(),
+  start_total: z.number().nullable(),
+  end_total: z.number().nullable(),
+  change_pct: z.number().nullable(), // null si ningún producto tiene historial comparable
+  products: z.array(z.object({
+    product_id: z.string(),
+    qty: z.number(),
+    start_price: z.number(),
+    end_price: z.number(),
+    change_pct: z.number(),
+  })),
+  excluded_ids: z.array(z.string()),
+  official: z.object({
+    months: z.array(z.string()),
+    general_pct: z.number(),
+    food_pct: z.number().nullable(),
+  }).nullable(),
+});
+export type BasketInflation = z.infer<typeof BasketInflationSchema>;
+
 export const PriceInflationAnalysisSchema = z.object({
   product_name: z.string(),
   supermarket: SupermarketSchema,

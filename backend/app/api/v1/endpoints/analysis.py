@@ -1,22 +1,25 @@
 """
 Endpoints de Análisis.
 
-GET /api/v1/analysis/price-vs-inflation — Comparar evolución de precio contra inflación
+GET  /api/v1/analysis/price-vs-inflation — Comparar evolución de precio contra inflación
+POST /api/v1/analysis/basket-inflation   — Inflación personal de un changuito vs. INDEC
 """
 import math
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.v1.endpoints.products import _get_current_prices_bulk
 from app.config.database import get_db
 from app.models.economic_indicator import EconomicIndicator, IndicatorType
-from app.models.price_history import PriceHistory, Supermarket
+from app.models.price_history import PriceHistory, Supermarket, is_available
 from app.models.product import Product
+from app.services.basket_inflation import compare_product, get_official_inflation, get_start_prices
 from app.services.price_history_retention import DAILY_RETENTION_DAYS
 from app.utils.time import utcnow_aware
 
@@ -408,4 +411,87 @@ def discount_check(
         real_discount_percent=real_discount_pct,
         is_suspicious=is_suspicious,
         reason=reason,
+    )
+
+
+class BasketItem(BaseModel):
+    product_id: UUID
+    qty: int = Field(1, ge=1, le=999)
+
+
+class BasketInflationRequest(BaseModel):
+    items: list[BasketItem] = Field(min_length=1, max_length=100)
+    days: Literal[30, 60, 90] = 30
+
+
+class BasketProductChange(BaseModel):
+    product_id: UUID
+    qty: int
+    start_price: float  # por unidad
+    end_price: float
+    change_pct: float
+
+
+class OfficialInflation(BaseModel):
+    months: list[date]  # meses publicados que se acumularon
+    general_pct: float
+    food_pct: float | None
+
+
+class BasketInflationResponse(BaseModel):
+    """Todos los *_pct son fracciones: 0.02 = 2%."""
+
+    period_days: int
+    start_total: float | None
+    end_total: float | None
+    change_pct: float | None  # None si ningún producto tiene historial comparable
+    products: list[BasketProductChange]
+    excluded_ids: list[UUID]
+    official: OfficialInflation | None
+
+
+@router.post("/basket-inflation", response_model=BasketInflationResponse)
+def basket_inflation(body: BasketInflationRequest, db: Session = Depends(get_db)):
+    """
+    Inflación personal: cuánto cambió el costo del changuito en 30, 60 o 90 días, contra la
+    inflación oficial de los últimos 1, 2 o 3 meses publicados. No guarda nada: el changuito
+    viaja en el pedido. Metodología en `services/basket_inflation.py`.
+    """
+    quantities: dict[UUID, int] = defaultdict(int)
+    for item in body.items:
+        quantities[item.product_id] += item.qty
+    ids = list(quantities)
+
+    start_prices = get_start_prices(db, ids, body.days)
+    current = _get_current_prices_bulk(db, ids)
+    changes = []
+    for product_id, qty in quantities.items():
+        end = {ph.supermarket.value: float(ph.price) for ph in current[product_id] if is_available(ph)}
+        change = compare_product(product_id, qty, start_prices.get(product_id, {}), end)
+        if change is not None:
+            changes.append(change)
+
+    start_total = sum(c.start_price * c.qty for c in changes)
+    end_total = sum(c.end_price * c.qty for c in changes)
+    included = {c.product_id for c in changes}
+    official = get_official_inflation(db, body.days)
+
+    return BasketInflationResponse(
+        period_days=body.days,
+        start_total=round(start_total, 2) if changes else None,
+        end_total=round(end_total, 2) if changes else None,
+        change_pct=round(end_total / start_total - 1, 4) if changes else None,
+        products=[
+            BasketProductChange(
+                product_id=c.product_id, qty=c.qty, start_price=c.start_price, end_price=c.end_price,
+                change_pct=round(c.end_price / c.start_price - 1, 4),
+            )
+            for c in changes
+        ],
+        excluded_ids=[pid for pid in ids if pid not in included],
+        official=OfficialInflation(
+            months=official[0],
+            general_pct=round(official[1], 4),
+            food_pct=round(official[2], 4) if official[2] is not None else None,
+        ) if official else None,
     )
