@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { mergeLists } from "@/lib/sharedList";
 
 const STORAGE_KEY = "changuito";
 
@@ -15,6 +16,10 @@ type ShoppingListContextType = {
   remove: (productId: string) => void;
   setQty: (productId: string, qty: number) => void;
   clear: () => void;
+  /** Suma una lista compartida a la propia. */
+  mergeItems: (received: ShoppingListItem[]) => void;
+  /** Cambia la lista propia por otra. */
+  replaceItems: (next: ShoppingListItem[]) => void;
   has: (productId: string) => boolean;
 };
 
@@ -24,6 +29,8 @@ const ShoppingListContext = createContext<ShoppingListContextType>({
   remove: () => {},
   setQty: () => {},
   clear: () => {},
+  mergeItems: () => {},
+  replaceItems: () => {},
   has: () => false,
 });
 
@@ -98,10 +105,18 @@ export function ShoppingListProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const clear = useCallback(() => update([]), [update]);
+
+  const mergeItems = useCallback((received: ShoppingListItem[]) => {
+    setItems((prev) => {
+      const next = mergeLists(prev, received);
+      writeStorage(next);
+      return next;
+    });
+  }, []);
   const has = useCallback((productId: string) => items.some((i) => i.productId === productId), [items]);
 
   return (
-    <ShoppingListContext.Provider value={{ items, add, remove, setQty, clear, has }}>
+    <ShoppingListContext.Provider value={{ items, add, remove, setQty, clear, mergeItems, replaceItems: update, has }}>
       {children}
     </ShoppingListContext.Provider>
   );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getProductsBulk } from "@/lib/api";
 import { cheapestAvailable, computeCartTotals } from "@/lib/availablePrices";
 import PersonalInflation from "./PersonalInflation";
+import ShareList from "./ShareList";
 import { useShoppingList } from "@/lib/shoppingListContext";
 import { Price, SMSwatch, SM_BY_ID, ImagePlaceholder, Icon, fmtPrice } from "@/components/design/components";
 
@@ -146,6 +147,7 @@ export default function ChanguitoPage() {
             </div>
           )}
         </div>
+        <ShareList items={items} total={mixedTotal} />
         <PersonalInflation items={items} nameById={new Map(products.map((p) => [p.id, p.full_name]))} />
         </div>
       </div>

@@ -566,6 +566,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 /* Fila imagen + texto + acciones (changuito, alertas, precios por súper) */
 .item-row { padding: 14px; display: flex; align-items: center; gap: 14px; }
 
+/* Botones para compartir el changuito */
+.share-actions { display: flex; flex-direction: column; gap: 8px; }
+.share-actions .btn { justify-content: center; min-height: 44px; }
+
 /* Ficha de producto */
 .product-head { display: flex; gap: 24px; margin-bottom: 28px; }
 .product-photo { width: 140px; height: 140px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); flex-shrink: 0; }
