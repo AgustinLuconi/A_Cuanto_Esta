@@ -2,6 +2,7 @@ import axios from "axios";
 import { z } from "zod";
 import { env } from "@/lib/env";
 import {
+  BasketInflationSchema,
   EconomicContextSchema,
   EconomicIndicatorSchema,
   IndecOverviewSchema,
@@ -15,6 +16,8 @@ import {
   TopMoverSchema,
   DiscountCheckSchema,
   PriceAlertApiSchema,
+  type BasketDays,
+  type BasketInflation,
   type EconomicContext,
   type IndecOverview,
   type PriceReferenceItem,
@@ -226,6 +229,14 @@ export async function getPriceVsInflation(
     }
     throw err;
   }
+}
+
+export async function getBasketInflation(
+  items: { product_id: string; qty: number }[],
+  days: BasketDays
+): Promise<BasketInflation> {
+  const { data } = await api.post("/analysis/basket-inflation", { items, days });
+  return BasketInflationSchema.parse(data);
 }
 
 export async function getTopMovers(days = 7, limit = 6): Promise<TopMover[]> {

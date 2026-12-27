@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { getProductsBulk } from "@/lib/api";
 import { cheapestAvailable, computeCartTotals } from "@/lib/availablePrices";
+import PersonalInflation from "./PersonalInflation";
 import { useShoppingList } from "@/lib/shoppingListContext";
 import { Price, SMSwatch, SM_BY_ID, ImagePlaceholder, Icon, fmtPrice } from "@/components/design/components";
 
@@ -34,7 +35,7 @@ export default function ChanguitoPage() {
         <div style={{ fontSize: 40, marginBottom: 12 }}>🛒</div>
         <h1 style={{ fontSize: 20, marginBottom: 8 }}>Tu changuito está vacío</h1>
         <p style={{ color: "var(--fg-3)", marginBottom: 16, fontSize: 13.5 }}>
-          Agregá productos desde los resultados de búsqueda o la ficha de cada producto.
+          Agregá productos desde los resultados de búsqueda o la ficha de cada producto. Con tu lista armada vas a ver también tu inflación personal.
         </p>
         <Link href="/resultados" className="btn">Buscar productos</Link>
       </div>
@@ -101,7 +102,8 @@ export default function ChanguitoPage() {
         </div>
 
         {/* RESUMEN */}
-        <div className="card cart-summary">
+        <div className="col" style={{ gap: 16 }}>
+        <div className="card" style={{ padding: 20 }}>
           <h3 style={{ fontSize: 14, marginBottom: 14 }}>Resumen</h3>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 13 }}>
             <span style={{ color: "var(--fg-3)" }}>Comprando cada producto en su super más barato</span>
@@ -143,6 +145,8 @@ export default function ChanguitoPage() {
               Ningún supermercado tiene hoy todos los productos de tu lista — comparación por lugar único no disponible.
             </div>
           )}
+        </div>
+        <PersonalInflation items={items} nameById={new Map(products.map((p) => [p.id, p.full_name]))} />
         </div>
       </div>
     </div>
