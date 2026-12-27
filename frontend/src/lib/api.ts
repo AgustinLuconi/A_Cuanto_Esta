@@ -15,6 +15,7 @@ import {
   ProductWithPricesSchema,
   TopMoverSchema,
   DiscountCheckSchema,
+  SuspiciousOffersSchema,
   PriceAlertApiSchema,
   type BasketDays,
   type BasketInflation,
@@ -31,6 +32,7 @@ import {
   type Supermarket,
   type TopMover,
   type DiscountCheck,
+  type SuspiciousOffers,
   type PriceAlertApi,
 } from "@/types";
 import type { PriceAlert } from "@/lib/priceAlertsContext";
@@ -247,6 +249,15 @@ export async function getTopMovers(days = 7, limit = 6): Promise<TopMover[]> {
 export async function getProductSitemapIds(): Promise<{ id: string; updated_at: string }[]> {
   const { data } = await api.get("/products/sitemap-ids");
   return z.array(z.object({ id: z.string(), updated_at: z.string() })).parse(data);
+}
+
+export const SUSPICIOUS_OFFERS_LIMIT = 50;
+
+export async function getSuspiciousOffers(supermarket: Supermarket | null): Promise<SuspiciousOffers> {
+  const { data } = await api.get("/analysis/suspicious-offers", {
+    params: { limit: SUSPICIOUS_OFFERS_LIMIT, ...(supermarket && { supermarket }) },
+  });
+  return SuspiciousOffersSchema.parse(data);
 }
 
 export async function getDiscountCheck(

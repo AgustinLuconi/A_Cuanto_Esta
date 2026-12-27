@@ -3,6 +3,7 @@ Endpoints de Análisis.
 
 GET  /api/v1/analysis/price-vs-inflation — Comparar evolución de precio contra inflación
 POST /api/v1/analysis/basket-inflation   — Inflación personal de un changuito vs. INDEC
+GET  /api/v1/analysis/suspicious-offers  — Ranking de descuentos que el historial no respalda
 """
 import math
 from collections import defaultdict
@@ -21,6 +22,7 @@ from app.models.price_history import PriceHistory, Supermarket, is_available
 from app.models.product import Product
 from app.services.basket_inflation import compare_product, get_official_inflation, get_start_prices
 from app.services.price_history_retention import DAILY_RETENTION_DAYS
+from app.services.suspicious_offers import LOOKBACK_DAYS, TOLERANCE_PCT, get_checked_offers
 from app.utils.time import utcnow_aware
 
 router = APIRouter()
@@ -331,10 +333,6 @@ class DiscountCheck(BaseModel):
     reason: str
 
 
-_DISCOUNT_LOOKBACK_DAYS = 45
-_DISCOUNT_TOLERANCE_PCT = 5.0
-
-
 @router.get("/discount-check", response_model=DiscountCheck)
 def discount_check(
     product_id: UUID = Query(..., description="ID del producto"),
@@ -344,7 +342,7 @@ def discount_check(
     """
     Verifica si el "precio de lista" detrás de una oferta activa es real:
     compara contra el precio más alto REALMENTE cobrado en los últimos
-    `_DISCOUNT_LOOKBACK_DAYS` días. Si el precio de lista declarado supera
+    `LOOKBACK_DAYS` días. Si el precio de lista declarado supera
     ese máximo real (con un margen de tolerancia), el descuento probablemente
     infla el precio "antes" para simular un ahorro que no es tal ("oferta falsa"
     / "precio ancla" inflado) — un patrón conocido en e-commerce de supermercados.
@@ -371,7 +369,7 @@ def discount_check(
     if not current.was_on_sale or not current.original_price:
         return DiscountCheck(has_active_sale=False, reason="Este precio no está marcado como oferta.")
 
-    cutoff = utcnow_aware() - timedelta(days=_DISCOUNT_LOOKBACK_DAYS)
+    cutoff = utcnow_aware() - timedelta(days=LOOKBACK_DAYS)
     recent = (
         db.query(PriceHistory.price)
         .filter(
@@ -394,11 +392,11 @@ def discount_check(
     claimed_original = float(current.original_price)
     current_price = float(current.price)
     real_discount_pct = round((1 - current_price / real_max) * 100, 2) if real_max else None
-    is_suspicious = claimed_original > real_max * (1 + _DISCOUNT_TOLERANCE_PCT / 100)
+    is_suspicious = claimed_original > real_max * (1 + TOLERANCE_PCT / 100)
 
     reason = (
         f"El precio de lista (${claimed_original:.0f}) es más alto que cualquier precio real "
-        f"registrado en los últimos {_DISCOUNT_LOOKBACK_DAYS} días (máximo real: ${real_max:.0f})."
+        f"registrado en los últimos {LOOKBACK_DAYS} días (máximo real: ${real_max:.0f})."
         if is_suspicious
         else "El precio de lista coincide con el historial real reciente."
     )
@@ -494,4 +492,91 @@ def basket_inflation(body: BasketInflationRequest, db: Session = Depends(get_db)
             general_pct=round(official[1], 4),
             food_pct=round(official[2], 4) if official[2] is not None else None,
         ) if official else None,
+    )
+
+
+class SuspiciousOffer(BaseModel):
+    product_id: UUID
+    product_name: str
+    image_url: str | None
+    supermarket: Supermarket
+    price: float
+    claimed_original_price: float
+    real_max_price: float
+    claimed_discount_pct: float
+    real_discount_pct: float  # cero o negativo: hoy no está más barato que en las últimas semanas
+    also_in: list[Supermarket]  # otros supermercados con el mismo producto en oferta dudosa
+
+
+class SupermarketOffers(BaseModel):
+    supermarket: Supermarket
+    checked: int  # ofertas vigentes con historial suficiente
+    suspicious: int
+
+
+class SuspiciousOffersResponse(BaseModel):
+    """Los *_pct son fracciones: 0.3 = 30%."""
+
+    lookback_days: int
+    supermarkets: list[SupermarketOffers]
+    items: list[SuspiciousOffer]
+
+
+@router.get("/suspicious-offers", response_model=SuspiciousOffersResponse)
+def suspicious_offers(
+    supermarket: Supermarket | None = Query(None, description="Solo este supermercado"),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """
+    Ofertas vigentes cuyo precio "antes" supera todo lo registrado en las últimas semanas, de
+    mayor a menor diferencia entre el descuento anunciado y el real. Un producto aparece una sola
+    vez, con su peor caso. `supermarkets` siempre trae a todos, aunque se filtre por uno.
+    Criterio en `services/suspicious_offers.py`.
+    """
+    checked = get_checked_offers(db)
+    counts: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for offer in checked:
+        counts[offer.supermarket][0] += 1
+        counts[offer.supermarket][1] += offer.is_suspicious
+
+    suspicious = sorted((o for o in checked if o.is_suspicious), key=lambda o: (-o.gap, str(o.product_id), o.supermarket))
+    by_product: dict[UUID, list] = defaultdict(list)
+    for offer in suspicious:
+        by_product[offer.product_id].append(offer)
+
+    shown = []
+    for offers in by_product.values():
+        main = next((o for o in offers if supermarket is None or o.supermarket == supermarket.value), None)
+        if main is not None:
+            shown.append((main, [o.supermarket for o in offers if o is not main]))
+    shown.sort(key=lambda pair: -pair[0].gap)
+    shown = shown[:limit]
+
+    products = {
+        p.id: p for p in db.query(Product).filter(Product.id.in_([o.product_id for o, _ in shown])).all()
+    } if shown else {}
+
+    return SuspiciousOffersResponse(
+        lookback_days=LOOKBACK_DAYS,
+        supermarkets=[
+            SupermarketOffers(supermarket=sm, checked=total, suspicious=bad)
+            for sm, (total, bad) in sorted(counts.items(), key=lambda kv: (-kv[1][1], kv[0]))
+        ],
+        items=[
+            SuspiciousOffer(
+                product_id=o.product_id,
+                product_name=products[o.product_id].full_name,
+                image_url=products[o.product_id].image_url,
+                supermarket=o.supermarket,
+                price=o.price,
+                claimed_original_price=o.claimed_original,
+                real_max_price=o.real_max,
+                claimed_discount_pct=round(o.claimed_discount, 4),
+                real_discount_pct=round(o.real_discount, 4),
+                also_in=also_in,
+            )
+            for o, also_in in shown
+            if o.product_id in products
+        ],
     )

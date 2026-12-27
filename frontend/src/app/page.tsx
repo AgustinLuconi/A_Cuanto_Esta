@@ -174,6 +174,14 @@ export default function Home() {
             </div>
           )}
 
+          <Link href="/ofertas" className="card offers-link">
+            <span>
+              <strong>¿Esa oferta es real?</strong>
+              <span className="offers-link-sub">Mirá los descuentos que no coinciden con el historial de precios.</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+
           {/* Categories grid */}
           <div className="section-head">
             <h2>Explorar por categoría</h2>

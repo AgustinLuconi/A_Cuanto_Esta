@@ -112,6 +112,25 @@ Body: `{"items": [{"product_id": "<uuid>", "qty": 2}], "days": 30}` (`days`: 30,
 
 ---
 
+## Ofertas dudosas
+
+### GET /analysis/suspicious-offers
+
+Ofertas vigentes cuyo precio "antes" supera en mas de 5% lo mas caro que se registro en ese supermercado en 45 dias. Ordenadas por la diferencia entre el descuento anunciado y el real.
+
+| Parametro | Tipo | Default | Descripcion |
+|---|---|---|---|
+| supermarket | string | - | Solo ese supermercado |
+| limit | int | 50 | Maximo 100 |
+
+- Solo se juzgan ofertas con al menos 10 dias de precios repartidos en 21 dias o mas (`checked`).
+- Se descartan los casos en que el precio "antes" supera 3 veces lo registrado: suelen ser errores de datos.
+- Cada producto aparece una vez, con su peor caso; `also_in` lista los otros supermercados.
+- Los `*_pct` son fracciones. `real_discount_pct` puede ser cero o negativo.
+- Se recalcula como maximo una vez por hora.
+
+---
+
 ## INDEC
 
 Datos oficiales del INDEC, guardados en la base propia (`indec_observations`). Se sincronizan a diario con el workflow `indec-sync`. Si el INDEC cae, estos endpoints siguen respondiendo con lo ya guardado.
