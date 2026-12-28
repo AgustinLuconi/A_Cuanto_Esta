@@ -74,6 +74,11 @@ export default function OfertasContent() {
             </p>
           )}
 
+          <p style={{ fontSize: 12.5, color: "var(--fg-3)", margin: "14px 0 0", maxWidth: 640 }}>
+            Disco, Jumbo, Vea y Átomo no informan el precio anterior en los datos que leemos: no podemos revisar sus ofertas, y que
+            no aparezcan no quiere decir que estén bien.
+          </p>
+
           <details style={{ fontSize: 12.5, color: "var(--fg-3)", marginTop: 20, maxWidth: 640 }}>
             <summary style={{ cursor: "pointer" }}>Cómo lo calculamos</summary>
             <p style={{ margin: "8px 0 0", lineHeight: 1.55 }}>

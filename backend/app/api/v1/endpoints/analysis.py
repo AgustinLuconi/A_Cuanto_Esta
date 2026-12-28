@@ -89,7 +89,7 @@ def _compute_price_changes(db: Session, days: int) -> list[tuple[float, str]]:
             Product.category,
         )
         .join(Product, Product.id == PriceHistory.product_id)
-        .filter(PriceHistory.scraped_at >= cutoff)
+        .filter(PriceHistory.scraped_at >= cutoff, PriceHistory.price > 0)  # $0 = agotado, no una baja del 100%
         .order_by(PriceHistory.product_id, PriceHistory.supermarket, PriceHistory.scraped_at.asc())
         .all()
     )
@@ -129,7 +129,7 @@ def _compute_product_price_changes(db: Session, days: int) -> list[tuple[UUID, s
             PriceHistory.price,
             PriceHistory.scraped_at,
         )
-        .filter(PriceHistory.scraped_at >= cutoff)
+        .filter(PriceHistory.scraped_at >= cutoff, PriceHistory.price > 0)  # $0 = agotado, no una baja del 100%
         .order_by(PriceHistory.product_id, PriceHistory.supermarket, PriceHistory.scraped_at.asc())
         .all()
     )
@@ -266,6 +266,7 @@ def price_vs_inflation(
             PriceHistory.product_id == product_id,
             PriceHistory.supermarket == supermarket,
             PriceHistory.scraped_at >= cutoff,
+            PriceHistory.price > 0,
         )
         .order_by(PriceHistory.scraped_at.asc())
         .all()

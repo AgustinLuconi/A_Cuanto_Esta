@@ -77,7 +77,11 @@ class CarrefourScraper(BaseScraper):
         if on_sale and list_price:
             discount_pct = round((1 - float(price) / float(list_price)) * 100, 2)
 
-        # Guard: ignorar descuentos irreales (errores de catálogo VTEX)
+        # Guard: ignorar descuentos irreales (errores de catálogo VTEX).
+        # En Disco y Jumbo (visto el 2026-12-28; Vea es del mismo grupo y tampoco trae ofertas)
+        # ListPrice NO es el precio anterior sino el precio sin IVA en centavos
+        # (Price / 1,21 * 100: un "descuento" fijo de 98,8%), y los campos de promoción no
+        # aportan nada (Teasers vacío, PriceWithoutDiscount = Price).
         if on_sale and discount_pct is not None and discount_pct > 80:
             on_sale, discount_pct, list_price = False, None, None
 
@@ -85,7 +89,7 @@ class CarrefourScraper(BaseScraper):
         image_url = ((item.get("images") or [{}])[0]).get("imageUrl")
         url = f"{self.store_url}/{raw['linkText']}/p"
         category = _category_from_vtex(raw.get("categories") or [])
-        in_stock = int(offer.get("AvailableQuantity") or 0) > 0
+        in_stock = float(price) > 0 and int(offer.get("AvailableQuantity") or 0) > 0  # $0 = agotado
 
         return {
             "name": name,

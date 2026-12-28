@@ -99,6 +99,7 @@ def fetch_checked_offers(db: Session, now: datetime | None = None) -> list[Check
             PriceHistory.supermarket == on_sale.c.supermarket,
             PriceHistory.scraped_at >= now - timedelta(days=LOOKBACK_DAYS),
             PriceHistory.scraped_at < on_sale.c.at,
+            PriceHistory.price > 0,
         ))
         .group_by(on_sale.c.product_id, on_sale.c.supermarket, on_sale.c.price, on_sale.c.original_price)
         .all()
