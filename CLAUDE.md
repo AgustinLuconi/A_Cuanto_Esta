@@ -77,6 +77,7 @@ Ver `docs/DATABASE.md` cuando exista. Las tablas principales son:
 No se usa Celery/Redis: todo corre como workflows de GitHub Actions (`.github/workflows/`) que escriben directo en Neon.
 - `scrape-daily` (06:00 UTC) — 8 supermercados; falla si alguno no guarda ningún precio. Comparte grupo de concurrencia con `compact-history`.
 - `indec-sync` (09:00 UTC; un paso aparte falla cuando faltan menos de 30 días para que venza el token), `risk-country-daily`, `inflation-daily`, `dollar-6h`, `check-price-alerts` — indicadores y alertas.
+- `split-mixed-articles` (manual; sin "apply" solo informa) — separa artículos distintos de Coto unidos en un producto (`services/mixed_articles.py`).
 - `compact-history` (lunes: dry-run; el primer lunes de cada mes borra con respaldo) y `vacuum-history` (manual, bloquea la tabla) — retención de `price_history`.
 
 ## Variables de entorno

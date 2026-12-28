@@ -12,6 +12,7 @@ import requests
 from app.config.settings import settings
 from app.models.product import Product
 from app.models.product_alias import ProductAlias, MatchType
+from app.services.mixed_articles import has_conflicting_listing
 from app.services.product_matcher import find_matching_product
 
 _BARCODE_RE = re.compile(r"^\d{8,14}$")
@@ -109,7 +110,8 @@ class BaseScraper(ABC):
         Barcode real (8-14 dígitos) → buscar por barcode, crear si no existe.
         Barcode interno (ej: 'la_anonima_123'):
           1. Buscar en product_aliases → usar canónico si existe.
-          2. Fuzzy matching ≥85% → crear alias FUZZY, retornar canónico.
+          2. Fuzzy matching ≥85% → crear alias FUZZY, retornar canónico (salvo que ese
+             producto ya tenga en la misma tienda otra publicación a otro precio).
           3. Sin match → crear Product nuevo + alias de identidad (confidence=1.0).
 
         Returns:
@@ -145,6 +147,12 @@ class BaseScraper(ABC):
             unit=product_data.get("unit"),
             db=db_session,
         )
+
+        # Mismo súper, otra publicación y otro precio: es otro artículo, no el mismo producto.
+        if match and has_conflicting_listing(
+            db_session, match.id, store_name, product_data.get("url"), product_data.get("price")
+        ):
+            match = None
 
         if match and confidence >= 0.85:
             db_session.add(ProductAlias(
