@@ -22,6 +22,12 @@ describe("precios vigentes", () => {
     expect(cheapestAvailable(agotado.current_prices)).toBeNull();
   });
 
+  it("un precio en $0 no compite y va al final", () => {
+    const prices = [price("disco", 0), price("vea", 0, { in_stock: false }), price("jumbo", 900, { in_stock: false }), price("coto", 1500)];
+    expect(cheapestAvailable(prices)?.supermarket).toBe("coto");
+    expect(sortForDisplay(prices).map((p) => p.supermarket)).toEqual(["coto", "jumbo", "disco", "vea"]);
+  });
+
   it("muestra los vigentes primero", () => {
     expect(sortForDisplay(leche.current_prices).map((p) => p.supermarket)).toEqual(["coto", "disco", "la_anonima", "vea"]);
   });

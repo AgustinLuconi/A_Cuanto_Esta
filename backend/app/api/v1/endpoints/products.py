@@ -135,6 +135,7 @@ def _variation_subquery(db: Session):
                 PriceHistory.scraped_at == latest_sm_sq.c.max_at,
             ),
         )
+        .filter(PriceHistory.price > 0)  # $0 = agotado, no un precio
         .group_by(PriceHistory.product_id)
         .subquery()
     )
@@ -146,7 +147,7 @@ def _variation_subquery(db: Session):
             PriceHistory.product_id,
             func.min(PriceHistory.price).label("price_then"),
         )
-        .filter(PriceHistory.scraped_at.between(cutoff_start, cutoff_end))
+        .filter(PriceHistory.scraped_at.between(cutoff_start, cutoff_end), PriceHistory.price > 0)
         .group_by(PriceHistory.product_id)
         .subquery()
     )

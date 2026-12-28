@@ -4,7 +4,7 @@ import type { CurrentPrice, ProductWithPrices, Supermarket } from "@/types";
  * Un precio sirve para comparar si es fresco y hay stock (misma regla que
  * `is_available` en el backend). Los demás se muestran, pero no compiten.
  */
-export const isAvailable = (p: Pick<CurrentPrice, "is_stale" | "in_stock">) => !p.is_stale && p.in_stock;
+export const isAvailable = (p: Pick<CurrentPrice, "is_stale" | "in_stock" | "price">) => p.price > 0 && !p.is_stale && p.in_stock;
 
 /** Precio vigente más barato, o null si no hay ninguno. */
 export function cheapestAvailable(prices: CurrentPrice[]): CurrentPrice | null {
@@ -14,7 +14,9 @@ export function cheapestAvailable(prices: CurrentPrice[]): CurrentPrice | null {
 
 /** Primero los vigentes y después el resto; dentro de cada grupo, de más barato a más caro. */
 export function sortForDisplay(prices: CurrentPrice[]): CurrentPrice[] {
-  return [...prices].sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a)) || a.price - b.price);
+  // $0 = agotado sin precio informado: al final
+  return [...prices].sort((a, b) =>
+    Number(isAvailable(b)) - Number(isAvailable(a)) || Number(b.price > 0) - Number(a.price > 0) || a.price - b.price);
 }
 
 export interface CartTotals {

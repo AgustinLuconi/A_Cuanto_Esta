@@ -98,9 +98,9 @@ def is_available(price) -> bool:
     """
     True si el precio sirve para comparar: fresco y con stock. Un precio viejo o de un
     producto agotado se puede mostrar, pero no puede ganar como "el más barato".
-    in_stock nulo cuenta como disponible.
+    in_stock nulo cuenta como disponible. VTEX informa $0 en los agotados: nunca es un precio.
     """
-    return not price.is_stale and price.in_stock is not False
+    return price.price > 0 and not price.is_stale and price.in_stock is not False
 
 
 def available_price_filter():
@@ -108,4 +108,5 @@ def available_price_filter():
     return and_(
         PriceHistory.scraped_at >= utcnow_aware() - timedelta(hours=STALE_THRESHOLD_HOURS),
         PriceHistory.in_stock.isnot(False),
+        PriceHistory.price > 0,
     )

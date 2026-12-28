@@ -173,7 +173,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
             {sortedPrices.map((cp: CurrentPrice) => {
               const isCheapest = cp.supermarket === cheapestSupermarket;
               const smName = SM_BY_ID[cp.supermarket]?.name ?? cp.supermarket.replace("_", " ");
-              const unitPrice = computeUnitPrice(cp.price, product.unit, product.quantity);
+              const unitPrice = cp.price > 0 ? computeUnitPrice(cp.price, product.unit, product.quantity) : null;
               return (
                 <div key={cp.supermarket} className="card item-row" style={{
                   borderColor: isCheapest ? "var(--good)" : undefined,
@@ -194,7 +194,9 @@ export default function ProductDetailClient({ id }: { id: string }) {
                     </div>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                    <Price value={cp.price} size="lg" />
+                    {cp.price > 0
+                      ? <Price value={cp.price} size="lg" />
+                      : <span style={{ fontSize: 13, color: "var(--fg-3)" }}>Sin precio</span>}
                     {unitPrice && (
                       <span style={{ fontSize: 11, color: "var(--fg-4)" }}>
                         ${fmtPrice(unitPrice.value, { decimals: 2 })} / {unitPrice.label}

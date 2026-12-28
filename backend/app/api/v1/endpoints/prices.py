@@ -66,7 +66,8 @@ def get_price_history(
     if not product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
 
-    query = db.query(PriceHistory).filter(PriceHistory.product_id == product_id)
+    # $0 = agotado: en el gráfico se vería como una caída del precio
+    query = db.query(PriceHistory).filter(PriceHistory.product_id == product_id, PriceHistory.price > 0)
 
     if supermarket:
         query = query.filter(PriceHistory.supermarket == supermarket)
@@ -105,7 +106,11 @@ def compare_prices(
 
     # Compiten solo los precios vigentes; si no queda ninguno, se compara con lo que haya
     # (cada precio informa is_stale e in_stock).
-    candidates = [ph for ph in current_prices if is_available(ph)] or current_prices
+    candidates = (
+        [ph for ph in current_prices if is_available(ph)]
+        or [ph for ph in current_prices if ph.price > 0]
+        or current_prices
+    )
     price_values = [float(ph.price) for ph in candidates]
     lowest = min(price_values)
     highest = max(price_values)

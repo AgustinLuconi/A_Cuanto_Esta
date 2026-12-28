@@ -52,6 +52,7 @@ def get_start_prices(db: Session, product_ids: list[UUID], days: int) -> dict[UU
             PriceHistory.product_id.in_(product_ids),
             PriceHistory.scraped_at.between(target - margin, target + margin),
             PriceHistory.in_stock.isnot(False),
+            PriceHistory.price > 0,
         )
         .all()
     )
