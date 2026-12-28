@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.models.price_history import PriceHistory
 from app.models.product import Product, ProductCategory, ProductUnit
 from app.models.product_alias import ProductAlias
 from app.scrapers.base import BaseScraper
@@ -35,6 +36,7 @@ def db():
     engine = create_engine("sqlite://")
     Product.__table__.create(engine)
     ProductAlias.__table__.create(engine)
+    PriceHistory.__table__.create(engine)
     session = sessionmaker(bind=engine)()
     yield session
     session.close()

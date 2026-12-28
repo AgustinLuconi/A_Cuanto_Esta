@@ -1,0 +1,44 @@
+# .github/workflows/split-mixed-articles.yml
+# Separa artículos de Coto distintos que quedaron unidos en un producto. Solo manual.
+# Sin marcar "apply" no cambia nada: muestra la lista. Con "apply" guarda un respaldo antes.
+name: Separar artículos mezclados
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Aplicar los cambios (con respaldo). Sin marcar, solo informa'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # mismo grupo que el scraping: no se mueve historial mientras se escribe
+  group: price-history-writes
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+
+      - name: Separar artículos
+        working-directory: backend
+        run: python scripts/split_mixed_articles.py ${{ inputs.apply && '--apply --backup-dir ../backups' || '' }}
+
+      - name: Guardar respaldo
+        if: ${{ always() && inputs.apply }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mixed-articles-backup
+          path: backups/
+          retention-days: 90
+          if-no-files-found: ignore
