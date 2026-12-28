@@ -276,6 +276,30 @@ export const DiscountCheckSchema = z.object({
 });
 export type DiscountCheck = z.infer<typeof DiscountCheckSchema>;
 
+// Ranking de ofertas dudosas (GET /analysis/suspicious-offers). Los *_pct son fracciones: 0.3 = 30%.
+export const SuspiciousOffersSchema = z.object({
+  lookback_days: z.number(),
+  supermarkets: z.array(z.object({
+    supermarket: SupermarketSchema,
+    checked: z.number(), // ofertas con historial suficiente
+    suspicious: z.number(),
+  })),
+  items: z.array(z.object({
+    product_id: z.string(),
+    product_name: z.string(),
+    image_url: z.string().nullable(),
+    supermarket: SupermarketSchema,
+    price: z.number(),
+    claimed_original_price: z.number(),
+    real_max_price: z.number(),
+    claimed_discount_pct: z.number(),
+    real_discount_pct: z.number(), // cero o negativo: hoy no está más barato que antes
+    also_in: z.array(SupermarketSchema),
+  })),
+});
+export type SuspiciousOffers = z.infer<typeof SuspiciousOffersSchema>;
+export type SuspiciousOffer = SuspiciousOffers["items"][number];
+
 export const ProductCountSchema = z.object({
   count: z.number(),
 });
